@@ -333,6 +333,14 @@ class LibController(ABC):
             self.dynlib, f"{self._symbol_prefix}{name}{self._symbol_suffix}", None
         )
 
+    def should_be_set_in_worker_threads(self):
+        """Returns ``False`` if worker threads should not limit it
+
+        This is the case for libraries that have process-wide pools coupled
+        with custom threadpoolctl logic to handle that.
+        """
+        return True
+
 
 # Internal marker for missing cache lookups:
 _MISSING = object()
@@ -670,6 +678,9 @@ class OpenBLASController(LibController):
             get_architecture_func.restype = ctypes.c_char_p
             return get_architecture_func().decode("utf-8")
         return None
+
+    def should_be_set_in_worker_threads(self):
+        return self.threading_layer == "openmp"
 
 
 class _ControllingThreadOwnership(thread_local):
@@ -1546,57 +1557,6 @@ class ThreadpoolController:
             - If None, this function will apply to all supported libraries.
         """
         return _ThreadpoolLimiter(self, limits=limits, user_api=user_api)
-
-    def limit_in_worker_thread(self, *, limits=None, user_api=None):
-        """Like ``limit()``, but for use in Python thread pool workers.
-
-        This has the same behavior and similar arguments to ``limit()``, except
-        that ``limits`` may only be an integer, and it may skip setting limits
-        on some libraries that are process-wide and should therefore only have
-        their limit set in the main thread.
-
-        Parameters
-        ----------
-        limits : int
-            Sets the maximum number of threads to `limits` for each
-            library selected by `user_api`, except it will skip setting limits
-            on some libraries that are process-wide and should therefore only
-            have their limit set in the main thread.
-
-        user_api : {USER_APIS} or None (default=None)
-            APIs of libraries to limit. Used only if `limits` is an int.
-            See limit() for more details.
-        """
-        if not isinstance(limits, int):
-            raise TypeError(
-                "only int is supported as limit for limit_in_worker_thread()"
-            )
-
-        if user_api is None:
-            controller = self
-        else:
-            controller = self.select(user_api=user_api)
-
-        new_limits = []
-
-        for lib_controller in controller.lib_controllers:
-            # If this logic grows beyond OpenBLAS, maybe add a new API to
-            # LibController to detect shared process pools:
-            if (
-                isinstance(lib_controller, OpenBLASController)
-                and lib_controller.threading_layer != "openmp"
-            ):
-                # Worker threads shouldn't try to set OpenBLAS-pthreads global
-                # state in their initializer, because it might never get restored.
-                continue
-
-            new_limits.append(
-                {
-                    "filepath": lib_controller.filepath,
-                    "num_threads": limits,
-                }
-            )
-        return controller.limit(limits=new_limits, user_api=user_api)
 
     @_format_docstring(
         USER_APIS=", ".join(f'"{api}"' for api in _ALL_USER_APIS),

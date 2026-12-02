@@ -692,16 +692,21 @@ class _ControllingThreadOwnership(thread_local):
     that have a shared process pool.
     """
 
-    count = 0
+    _count = 0
+
+    @property
+    def count(self):
+        """Return current thread's ownership count."""
+        return self._count
 
     def increment(self):
         """Increment ownership."""
-        self.count += 1
+        self._count += 1
 
     def decrement(self):
         """Decrement ownership."""
-        self.count -= 1
-        if self.count <= 0:
+        self._count -= 1
+        if self._count <= 0:
             # If we're not currently the controlling thread, this will do
             # nothing, which is the desired behavior:
             OpenBLASController.clear_controlling_thread()

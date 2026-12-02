@@ -7,8 +7,9 @@ pushd ..
 ABS_PATH=$(pwd)
 
 # build & install FlexiBLAS
+FLEXIBLAS_VERSION=3.5.0
 mkdir flexiblas_install
-git clone --branch v3.5.0 --depth 1 https://github.com/mpimd-csc/flexiblas.git
+git clone --branch v$FLEXIBLAS_VERSION --depth 1 https://github.com/mpimd-csc/flexiblas.git
 pushd flexiblas
 
 export CCACHE_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}"
@@ -29,7 +30,8 @@ fi
 # specific BLAS implementations such as MKL that cannot be installed on
 # arm64 hardware.
 FLEXIBLAS_LIB=$ABS_PATH/flexiblas_install/lib
-# FlexiBLAS 3.5.0 uses FLEXIBLAS_DEFAULT; dev version uses FLEXIBLAS_DEFAULT_BLAS.
+# The pinned FlexiBLAS release reads FLEXIBLAS_DEFAULT.
+# FlexiBLAS master reads FLEXIBLAS_DEFAULT_BLAS.
 cmake ../ -DCMAKE_INSTALL_PREFIX=$ABS_PATH"/flexiblas_install" \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_INSTALL_RPATH=$FLEXIBLAS_LIB \
@@ -73,7 +75,7 @@ git submodule update --init
 
 echo "libdir=$ABS_PATH/flexiblas_install/lib/
 includedir=$ABS_PATH/flexiblas_install/include/flexiblas/
-version=3.5.0
+version=$FLEXIBLAS_VERSION
 extralib=-lm -lpthread -lgfortran
 Name: flexiblas
 Description: FlexiBLAS - a BLAS wrapper

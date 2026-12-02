@@ -8,7 +8,7 @@ ABS_PATH=$(pwd)
 
 # build & install FlexiBLAS
 mkdir flexiblas_install
-git clone https://github.com/mpimd-csc/flexiblas.git
+git clone --branch v3.5.0 --depth 1 https://github.com/mpimd-csc/flexiblas.git
 pushd flexiblas
 
 export CCACHE_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}"
@@ -38,7 +38,7 @@ cmake ../ -DCMAKE_INSTALL_PREFIX=$ABS_PATH"/flexiblas_install" \
     -DCMAKE_Fortran_COMPILER_LAUNCHER=ccache \
     -DBLAS_AUTO_DETECT="OFF" \
     -DEXTRA="OPENBLAS_CONDA" \
-    -DFLEXIBLAS_DEFAULT_BLAS="OPENBLAS_CONDA" \
+    -DFLEXIBLAS_DEFAULT="OPENBLAS_CONDA" \
     -DTESTS=OFF \
     -DOPENBLAS_CONDA_LIBRARY=$CONDA_PREFIX"/lib/libopenblas"$EXTENSION
 

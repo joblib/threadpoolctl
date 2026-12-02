@@ -1171,8 +1171,10 @@ class _ThreadpoolLimiter:
         return self
 
     def __exit__(self, type, value, traceback):
-        self.restore_original_limits()
-        CONTROLLING_THREAD_OWNERSHIP.decrement()
+        try:
+            self.restore_original_limits()
+        finally:
+            CONTROLLING_THREAD_OWNERSHIP.decrement()
 
     @classmethod
     def wrap(cls, controller, *, limits=None, user_api=None):

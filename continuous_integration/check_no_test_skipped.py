@@ -38,8 +38,6 @@ SAFE_SKIPPED_TESTS = [
     "test_multiple_shipped_openblas",
     "test_threadpool_limits_by_prefix[1-libblas]",
     "test_threadpool_limits_by_prefix[3-libblas]",
-    "test_threadpool_limits_by_prefix[1-librocm-openblas]",
-    "test_threadpool_limits_by_prefix[3-librocm-openblas]",
 ]
 
 fail = False

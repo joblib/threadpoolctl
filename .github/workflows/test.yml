@@ -25,9 +25,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v3.7.0
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v4.9.1
         with:
           python-version: "3.14"
 
@@ -285,11 +285,11 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v3.7.0
 
       - name: Restore ccache
         if: matrix.INSTALL_BLAS == 'flexiblas'
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: ~/.cache/ccache
           key: ccache-flexiblas-${{ matrix.os }}-${{ hashFiles('continuous_integration/install_flexiblas.sh') }}
@@ -297,7 +297,7 @@ jobs:
             ccache-flexiblas-${{ matrix.os }}-
 
       - name: Setup conda
-        uses: conda-incubator/setup-miniconda@v3
+        uses: conda-incubator/setup-miniconda@v3.3.0
         with:
           auto-activate-base: true
           auto-update-conda: true
@@ -312,7 +312,7 @@ jobs:
           ./continuous_integration/run_tests.sh
 
       - name: Upload test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           # Requires a unique name for each job in the matrix of this run
           name: test_result_${{github.run_id}}_${{ matrix.os }}_${{ matrix.name }}
@@ -320,7 +320,7 @@ jobs:
           retention-days: 1
 
       - name: Upload to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v5.5.5
         with:
           files: coverage.xml
 
@@ -332,15 +332,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v4.9.1
         with:
           python-version: "3.12"
 
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v3.7.0
 
       - name: Download tests results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v4.3.0
         with:
           path: test_results
 

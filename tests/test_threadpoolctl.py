@@ -1868,6 +1868,18 @@ def test_restore_only_restores_modified_limits(api1, api2, request):
     assert lib1.get_num_threads() == orig_limit1
     assert lib2.get_num_threads() == orig_limit2
 
+    # limit(limits={user_api: 1}) should restore only itself:
+    limiter1 = threadpool_limits(limits={api1: 1})
+    limiter2 = threadpool_limits(limits={api2: 2})
+    assert lib1.get_num_threads() == 1
+    assert lib2.get_num_threads() == 2
+    limiter1.restore_original_limits()
+    assert lib1.get_num_threads() == orig_limit1
+    assert lib2.get_num_threads() == 2
+    limiter2.restore_original_limits()
+    assert lib1.get_num_threads() == orig_limit1
+    assert lib2.get_num_threads() == orig_limit2
+
     # limit=None should restore everthing:
     limiter_all = threadpool_limits(limits=None)
     assert {

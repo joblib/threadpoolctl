@@ -1154,9 +1154,6 @@ class _ThreadpoolLimiter:
     """
 
     def __init__(self, controller, *, limits=None, user_api=None):
-        if user_api is not None:
-            # Ensure we only restore the libraries we actually modified:
-            controller = controller.select(user_api=user_api)
         self._controller = controller
         self._limits, self._user_api = _check_limiter_params(
             controller, limits, user_api
@@ -1245,6 +1242,8 @@ class _ThreadpoolLimiter:
             elif lib_controller.user_api in self._limits:
                 num_threads = self._limits[lib_controller.user_api]
             else:
+                # We didn't set it, so we shouldn't restore it:
+                self._original_info.pop(lib_controller)
                 continue
 
             if num_threads is not None:

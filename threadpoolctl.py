@@ -706,10 +706,12 @@ class _ControllingThreadOwnership(thread_local):
     def decrement(self):
         """Decrement ownership."""
         self._count -= 1
-        if self._count <= 0:
+        if self._count == 0:
             # If we're not currently the controlling thread, this will do
             # nothing, which is the desired behavior:
             OpenBLASController.clear_controlling_thread()
+        elif self._count < 0:
+            raise RuntimeError("decrement() called too many times, implying a bug")
 
 
 CONTROLLING_THREAD_OWNERSHIP = _ControllingThreadOwnership()

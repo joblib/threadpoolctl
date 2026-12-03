@@ -1353,7 +1353,9 @@ class threadpool_limits(_ThreadpoolLimiter):
     and actual behavior can depend on the controlled libraries. Notably,
     OpenBLAS built with the "windows" or "pthreads" threading layers uses a
     process-wide thread pool instead of independently controlled thread pools
-    per calling threads.
+    per calling threads. OpenBLAS with "openmp" attempts to have thread-local
+    settings by using the OpenMP-specific thread limiting API, so it will also
+    modify OpenMP settings.
 
     Parameters
     ----------

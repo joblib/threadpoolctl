@@ -307,6 +307,44 @@ jobs:
         run: |
           ./continuous_integration/install.sh
 
+      - name: Test ROCm host OpenBLAS
+        if: matrix.name == 'ubuntu24_04'
+        run: |
+          source "$CONDA/etc/profile.d/conda.sh"
+          conda activate testenv
+
+          # Extract only the CPU libraries; don't install ROCm or GPU drivers.
+          pkg="$RUNNER_TEMP/rocm-math-common.deb"
+          curl --fail --location --retry 3 --output "$pkg" \
+            https://stable.repo.amd.com/rocm/core/packages/ubuntu2404/pool/main/amdrocm-math-common10.2_10.2.0-2_amd64.deb
+          echo "9f770631a49268572e2ab9f2a7c5d3e3665ce448e58c1b614e892b8adb3f54dd  $pkg" | sha256sum -c -
+          dpkg-deb -x "$pkg" "$RUNNER_TEMP/rocm-math-common"
+          lib="$RUNNER_TEMP/rocm-math-common/opt/rocm/core-10.2/lib/host-math/lib/librocm-openblas.so.0"
+
+          PYTHONPATH=. python - "$lib" <<'PY'
+          import ctypes
+          import sys
+
+          import pytest
+          from threadpoolctl import ThreadpoolController
+
+          lib = ctypes.CDLL(sys.argv[1])
+          assert ThreadpoolController().select(prefix="librocm-openblas")
+          test = "tests/test_threadpoolctl.py::test_threadpool_limits_by_prefix"
+          sys.exit(pytest.main([
+              "-W", "error", "--junitxml=rocm-test-result/test_result.xml",
+              f"{test}[1-librocm-openblas]", f"{test}[3-librocm-openblas]",
+          ]))
+          PY
+
+      - name: Upload ROCm OpenBLAS test results
+        if: matrix.name == 'ubuntu24_04'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: test_result_${{ github.run_id }}_ubuntu-24.04_rocm_openblas
+          path: rocm-test-result/test_result.xml
+          retention-days: 1
+
       - name: Test library
         run: |
           ./continuous_integration/run_tests.sh

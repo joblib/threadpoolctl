@@ -1,6 +1,10 @@
 3.9.0 (under development)
 =========================
 
+- Recognize the host OpenBLAS libraries shipped with ROCm, so their thread
+  counts can be inspected and limited.
+  https://github.com/joblib/threadpoolctl/pull/311
+
 - Fix a bug in `limiter.restore_original_limits()` where all limits
   were always restored, even if `limiter` is scoped to a strict subset
   of the controllable libraries. Similarly,

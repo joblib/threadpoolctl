@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 from threading import Event, Lock, Thread, current_thread
+from unittest.mock import Mock
 
 import pytest
 
@@ -112,6 +113,34 @@ def test_controller_info_actualized():
         )
 
     assert controller.info() == original_info
+
+
+def test_restore_openblas_libraries_with_shared_thread_count(monkeypatch):
+    num_threads = 16
+
+    def set_num_threads(value):
+        nonlocal num_threads
+        num_threads = value
+
+    # Model two OpenBLAS libraries whose getters and setters affect the same
+    # native state, without depending on how the installed BLAS is linked.
+    libraries = {}
+    for name in ("libopenblas_a.so", "libopenblas_b.so"):
+        library = Mock(spec=[])
+        library.openblas_get_num_threads = Mock(side_effect=lambda: num_threads)
+        library.openblas_set_num_threads = Mock(side_effect=set_num_threads)
+        library.openblas_get_parallel = Mock(return_value=1)
+        libraries[name] = library
+
+    monkeypatch.setattr(threadpoolctl._CDLL_CACHE, "get_cdll", libraries.__getitem__)
+    monkeypatch.setattr(OpenBLASController._SHARED_STATE, "controlling_thread", None)
+    controller = ThreadpoolController._from_controllers(
+        [OpenBLASController(filepath=name, prefix="libopenblas") for name in libraries]
+    )
+
+    with controller.limit(limits=1, user_api="blas"):
+        assert num_threads == 1
+    assert num_threads == 16
 
 
 @pytest.mark.parametrize(

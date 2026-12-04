@@ -1132,7 +1132,6 @@ def _race_condition_skip_problem_platforms():
 
 
 def test_overlapping_context_manager_restores_correctly(request):
-    """A thread that failed to set should also not restore."""
     _race_condition_skip_problem_platforms()
 
     libs, orig_limits = _require_resizable_non_openmp_openblas()
@@ -1142,14 +1141,14 @@ def test_overlapping_context_manager_restores_correctly(request):
 
     a_in, b_in, a_out = (Event() for _ in range(3))
 
-    a_limits_correct = []
-    b_limits_correct = []
+    a_limits = []
+    b_limits = []
 
     def A():
         with threadpool_limits(2):
             a_in.set()
             b_in.wait()
-        a_limits_correct.append(openmp.info() == original_openmp_info)
+        a_limits.append(openmp.info())
         a_out.set()
 
     def B():
@@ -1157,7 +1156,7 @@ def test_overlapping_context_manager_restores_correctly(request):
         with threadpool_limits(1):  # snapshot taken while A's limit is active
             b_in.set()
             a_out.wait()
-        b_limits_correct.append(openmp.info() == original_openmp_info)
+        b_limits.append(openmp.info())
 
     ts = [Thread(target=A), Thread(target=B)]
     for t in ts:
@@ -1165,14 +1164,14 @@ def test_overlapping_context_manager_restores_correctly(request):
     for t in ts:
         t.join()
 
-    assert a_limits_correct == [True]
-    assert b_limits_correct == [True]
+    assert a_limits == [original_openmp_info]
+    assert b_limits == [original_openmp_info]
+    # The key part, OpenBLAS should be restored:
     assert [lib.get_num_threads() for lib in libs] == orig_limits
     assert openmp.info() == original_openmp_info
 
 
 def test_overlapping_set_and_restore(request):
-    """A thread that failed to set should also not restore."""
     _race_condition_skip_problem_platforms()
 
     libs, orig_limits = _require_resizable_non_openmp_openblas()
@@ -1182,15 +1181,15 @@ def test_overlapping_set_and_restore(request):
 
     a_in, b_in, a_out = (Event() for _ in range(3))
 
-    a_limits_correct = []
-    b_limits_correct = []
+    a_limits = []
+    b_limits = []
 
     def A():
         limiter = threadpool_limits(2)
         a_in.set()
         b_in.wait()
         limiter.restore_original_limits()
-        a_limits_correct.append(openmp.info() == original_openmp_info)
+        a_limits.append(openmp.info())
         a_out.set()
 
     def B():
@@ -1199,7 +1198,7 @@ def test_overlapping_set_and_restore(request):
         b_in.set()
         a_out.wait()
         limiter.restore_original_limits()
-        b_limits_correct.append(openmp.info() == original_openmp_info)
+        b_limits.append(openmp.info())
 
     ts = [Thread(target=A), Thread(target=B)]
     for t in ts:
@@ -1207,8 +1206,9 @@ def test_overlapping_set_and_restore(request):
     for t in ts:
         t.join()
 
-    assert a_limits_correct == [True]
-    assert b_limits_correct == [True]
+    assert a_limits == [original_openmp_info]
+    assert b_limits == [original_openmp_info]
+    # The key part, OpenBLAS should be restored:
     assert [lib.get_num_threads() for lib in libs] == orig_limits
     assert openmp.info() == original_openmp_info
 

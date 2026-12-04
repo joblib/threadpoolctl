@@ -114,6 +114,33 @@ def test_controller_info_actualized():
     assert controller.info() == original_info
 
 
+@pytest.mark.skipif(
+    sys.platform != "linux" or os.getenv("INSTALL_BLAS") != "flexiblas",
+    reason="requires the FlexiBLAS + pthreads OpenBLAS setup",
+)
+def test_restore_shared_openblas_thread_count(request):
+    controller = ThreadpoolController()
+    (backend,) = controller.select(prefix="libopenblas").lib_controllers
+    wrapper = next(
+        lib
+        for lib in controller.select(internal_api="flexiblas").lib_controllers
+        if os.path.basename(lib.filepath).startswith("libflexiblas.so")
+    )
+    assert backend.threading_layer == "pthreads"
+    original = wrapper.num_threads
+    request.addfinalizer(lambda: wrapper.set_num_threads(original))
+    wrapper.set_num_threads(2)
+    assert backend.num_threads == 2
+
+    # Exercise the order where the wrapper would change the backend before
+    # the OpenBLAS controller gets a chance to save its thread count.
+    pair = ThreadpoolController._from_controllers([wrapper, backend])
+    with pair.limit(limits=1, user_api="blas") as ctx:
+        assert wrapper.num_threads == backend.num_threads == 1
+        assert ctx.get_original_num_threads() == {"blas": 2}
+    assert wrapper.num_threads == backend.num_threads == 2
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [

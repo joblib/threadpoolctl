@@ -9,11 +9,7 @@ ABS_PATH=$(pwd)
 # build & install FlexiBLAS
 FLEXIBLAS_VERSION=3.5.0
 mkdir flexiblas_install
-# Pin a release. Cloning the default branch makes CI depend on unreleased
-# upstream changes. v3.5.0 reads the default backend from FLEXIBLAS_DEFAULT;
-# the default branch renamed it to FLEXIBLAS_DEFAULT_BLAS.
-FLEXIBLAS_VERSION="v3.5.0"
-git clone --branch "$FLEXIBLAS_VERSION" --depth 1 --branch v$FLEXIBLAS_VERSION --depth 1 https://github.com/mpimd-csc/flexiblas.git
+git clone --branch v$FLEXIBLAS_VERSION --depth 1 https://github.com/mpimd-csc/flexiblas.git
 pushd flexiblas
 
 export CCACHE_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}"

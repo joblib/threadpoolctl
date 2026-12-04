@@ -1,6 +1,10 @@
 3.9.0 (under development)
 =========================
 
+- Fix thread limits being restored or reported incorrectly when multiple
+  controllers share the same OpenBLAS thread pool.
+  https://github.com/joblib/threadpoolctl/pull/310
+
 - Fix a bug in `limiter.restore_original_limits()` where all limits
   were always restored, even if `limiter` is scoped to a strict subset
   of the controllable libraries. Similarly,

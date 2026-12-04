@@ -9,7 +9,6 @@ import subprocess
 import sys
 import time
 from threading import Event, Lock, Thread, current_thread
-from unittest.mock import Mock
 
 import pytest
 
@@ -115,32 +114,31 @@ def test_controller_info_actualized():
     assert controller.info() == original_info
 
 
-def test_restore_openblas_libraries_with_shared_thread_count(monkeypatch):
-    num_threads = 16
-
-    def set_num_threads(value):
-        nonlocal num_threads
-        num_threads = value
-
-    # Model two OpenBLAS libraries whose getters and setters affect the same
-    # native state, without depending on how the installed BLAS is linked.
-    libraries = {}
-    for name in ("libopenblas_a.so", "libopenblas_b.so"):
-        library = Mock(spec=[])
-        library.openblas_get_num_threads = Mock(side_effect=lambda: num_threads)
-        library.openblas_set_num_threads = Mock(side_effect=set_num_threads)
-        library.openblas_get_parallel = Mock(return_value=1)
-        libraries[name] = library
-
-    monkeypatch.setattr(threadpoolctl._CDLL_CACHE, "get_cdll", libraries.__getitem__)
-    monkeypatch.setattr(OpenBLASController._SHARED_STATE, "controlling_thread", None)
-    controller = ThreadpoolController._from_controllers(
-        [OpenBLASController(filepath=name, prefix="libopenblas") for name in libraries]
+@pytest.mark.skipif(
+    sys.platform != "linux" or os.getenv("INSTALL_BLAS") != "flexiblas",
+    reason="requires the FlexiBLAS + pthreads OpenBLAS setup",
+)
+def test_restore_shared_openblas_thread_count(request):
+    controller = ThreadpoolController()
+    (backend,) = controller.select(prefix="libopenblas").lib_controllers
+    wrapper = next(
+        lib
+        for lib in controller.select(internal_api="flexiblas").lib_controllers
+        if os.path.basename(lib.filepath).startswith("libflexiblas.so")
     )
+    assert backend.threading_layer == "pthreads"
+    original = wrapper.num_threads
+    request.addfinalizer(lambda: wrapper.set_num_threads(original))
+    wrapper.set_num_threads(2)
+    assert backend.num_threads == 2
 
-    with controller.limit(limits=1, user_api="blas"):
-        assert num_threads == 1
-    assert num_threads == 16
+    # Exercise the order where the wrapper would change the backend before
+    # the OpenBLAS controller gets a chance to save its thread count.
+    pair = ThreadpoolController._from_controllers([wrapper, backend])
+    with pair.limit(limits=1, user_api="blas") as ctx:
+        assert wrapper.num_threads == backend.num_threads == 1
+        assert ctx.get_original_num_threads() == {"blas": 2}
+    assert wrapper.num_threads == backend.num_threads == 2
 
 
 @pytest.mark.parametrize(

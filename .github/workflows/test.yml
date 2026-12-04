@@ -142,7 +142,7 @@ jobs:
           - name: pylatest_pip_dev
             USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-pip-dev
-            os : ubuntu-latest
+            os : ubuntu-24.04
             PACKAGER: "pip-dev"
             PYTHON_VERSION: "*"
             CC_OUTER_LOOP: "gcc"
@@ -153,7 +153,7 @@ jobs:
           - name: py310_conda_openblas_clang_clang
             USE_PIXI: true
             PIXI_ENVIRONMENT: py310-conda-openblas-clang-clang
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PACKAGER: "conda"
             PYTHON_VERSION: "3.10"
             BLAS: "openblas"
@@ -166,7 +166,7 @@ jobs:
           - name: pylatest_conda_mkl_clang_gcc
             USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-mkl-clang-gcc
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PYTHON_VERSION: "*"
             PACKAGER: "conda"
             BLAS: "mkl"
@@ -177,7 +177,7 @@ jobs:
           - name: pylatest_conda_mkl_gcc_gcc
             USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-mkl-gcc-gcc
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PYTHON_VERSION: "*"
             PACKAGER: "conda"
             BLAS: "mkl"
@@ -191,7 +191,7 @@ jobs:
           - name: py311_pip_openblas_gcc_clang
             USE_PIXI: true
             PIXI_ENVIRONMENT: py311-pip-openblas-gcc-clang
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PACKAGER: "pip"
             PYTHON_VERSION: "3.11"
             CC_OUTER_LOOP: "gcc"
@@ -201,7 +201,7 @@ jobs:
           - name: pyrc_pip
             USE_PIXI: true
             PIXI_ENVIRONMENT: pyrc-pip
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PACKAGER: "pip"
             # Using the "*" marker does not select the latest RC release
             # from the conda-forge `python_rc` channel hence the need to pin
@@ -214,7 +214,7 @@ jobs:
           - name: pyrc_ft_pip
             USE_PIXI: true
             PIXI_ENVIRONMENT: pyrc-ft-pip
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PACKAGER: "pip"
             # Using the "*" marker does not select the latest RC release
             # from the conda-forge `python_rc` channel hence the need to pin
@@ -228,7 +228,7 @@ jobs:
           - name: pylatest_conda_forge
             USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-forge
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PACKAGER: "conda-forge"
             PYTHON_VERSION: "*"
             BLAS: "openblas"
@@ -240,7 +240,7 @@ jobs:
           - name: pylatest_conda_nonumpy_gcc_clang
             USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-nonumpy-gcc-clang
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PACKAGER: "conda"
             PYTHON_VERSION: "*"
             NO_NUMPY: "true"
@@ -251,7 +251,7 @@ jobs:
           - name: pylatest_blis_gcc_clang_openmp
             USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-blis-gcc-clang-openmp
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PYTHON_VERSION: "*"
             INSTALL_BLAS: "blis"
             BLIS_NUM_THREAEDS: "4"
@@ -262,7 +262,7 @@ jobs:
           - name: pylatest_blis_clang_gcc_pthreads
             USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-blis-clang-gcc-pthreads
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PYTHON_VERSION: "*"
             INSTALL_BLAS: "blis"
             BLIS_NUM_THREADS: "4"
@@ -273,7 +273,7 @@ jobs:
           - name: pylatest_blis_no_threading
             USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-blis-no-threading
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PYTHON_VERSION: "*"
             INSTALL_BLAS: "blis"
             BLIS_NUM_THREADS: "1"
@@ -286,7 +286,7 @@ jobs:
           - name: pylatest_flexiblas
             USE_PIXI: true
             PIXI_ENVIRONMENT: linux-pylatest-flexiblas
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PYTHON_VERSION: "*"
             INSTALL_BLAS: "flexiblas"
             PLATFORM_SPECIFIC_PACKAGES: "mkl"
@@ -297,7 +297,7 @@ jobs:
           - name: py314_freethreaded_pip_openblas
             USE_PIXI: true
             PIXI_ENVIRONMENT: py314-freethreaded-pip-openblas
-            os: ubuntu-latest
+            os: ubuntu-24.04
             PACKAGER: "conda-forge"
             BLAS: "openblas"
             PYTHON_VERSION: "3.14"

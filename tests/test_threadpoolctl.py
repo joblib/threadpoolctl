@@ -33,6 +33,7 @@ from .utils import (
     cython_extensions_compiled,
     get_openblas_dll_path,
     libopenblas_paths,
+    load_rocm_openblas,
     make_long_windows_path,
     scipy,
     select,
@@ -173,6 +174,8 @@ def test_threadpool_limits_prioritizes_filepath_over_prefix():
 @pytest.mark.parametrize("limit", [1, 3])
 def test_threadpool_limits_by_prefix(prefix, limit):
     # Check that the maximum number of threads can be set by prefix
+    if prefix == "librocm-openblas":
+        load_rocm_openblas()
     controller = ThreadpoolController()
     original_info = controller.info()
 

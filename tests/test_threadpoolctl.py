@@ -1849,6 +1849,11 @@ def test_restore_only_restores_modified_limits(api1, api2, request):
         pytest.skip("need both BLAS and OpenMP")
     if orig_limit1 < 3 or orig_limit2 < 3:
         pytest.skip("need at least 3 cores")
+    for lib in [lib1, lib2]:
+        if isinstance(lib, OpenBLASController) and lib.threading_layer == "openmp":
+            pytest.skip(
+                "OpenBLAS-openmp uses omp_num_threads, which confuses this test"
+            )
 
     # Best effort to restore the a neutral state in case of test
     # failure.

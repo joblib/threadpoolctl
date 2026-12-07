@@ -1184,7 +1184,31 @@ class _ThreadpoolLimiter:
 
     def restore_original_limits(self):
         """Set the limits back to their original values"""
-        for lib_controller, original_info in self._original_info.items():
+        # Why in reverse?
+        #
+        # Consider the example of FlexiBLAS that is controlling
+        # OpenBLAS+pthreads. Both control the same shared state. Initial state
+        # is 10 cores, we're limiting to 1.
+        #
+        # If FlexiBLAS modifies first, when OpenBLAS is reached it will trigger
+        # the _set_threadpool_limits logic, and since it doesn't know the state
+        # is shared it will think this is _THIS_THREAD_TOOK_CONTROL. That means
+        # it previous num threads will be updated. But it will be updated with
+        # the _current_ num threads, which is 1. So now we have:
+        #
+        # * FlexiBLAS will restore OpenBLAS to 12.
+        # * OpenBLAS will restore OpenBLAS to 1.
+        #
+        # By restoring in reverse order, we override the incorrect info in
+        # OpenBLAS. This is not a perfect solution; there's still a race
+        # condition involved with other threads. But the bigger problem of
+        # shared state is much harder to solve, and at least doing it in
+        # reverse order moves us from limit always ending up wrong to limit
+        # only ending up wrong occasionally due to race condition.
+        #
+        # This also helps with other cases where two libraries control same
+        # shared OpenBLAS-pthreads state, e.g. librocm in some configurations.
+        for lib_controller, original_info in reversed(self._original_info.items()):
             lib_controller.set_num_threads(original_info["num_threads"])
 
     # Alias of `restore_original_limits` for backward compatibility
@@ -1710,13 +1734,6 @@ class ThreadpoolController:
         else:
             # Non-Linux Unix platforms.
             self._find_libraries_with_dl_iterate_phdr()
-
-        # Make FlexiBLASController last, so some of the OpenBLAS special-casing
-        # we do gets overriden by FlexiBLAS if FlexiBLAS is using OpenBLAS:
-        for lib in self.lib_controllers[:]:
-            if isinstance(lib, FlexiBLASController):
-                self.lib_controllers.remove(lib)
-                self.lib_controllers.append(lib)
 
     _PATH_RE = re.compile(rb" (/[^\n]+\.so[^\n^/]*)\n", re.MULTILINE)
 

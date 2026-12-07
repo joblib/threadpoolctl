@@ -333,6 +333,14 @@ class LibController(ABC):
             self.dynlib, f"{self._symbol_prefix}{name}{self._symbol_suffix}", None
         )
 
+    def should_be_set_in_worker_threads(self):
+        """Returns ``False`` if worker threads should not limit it
+
+        This is the case for libraries that have process-wide pools coupled
+        with custom threadpoolctl logic to handle that.
+        """
+        return True
+
 
 # Internal marker for missing cache lookups:
 _MISSING = object()
@@ -671,6 +679,9 @@ class OpenBLASController(LibController):
             return get_architecture_func().decode("utf-8")
         return None
 
+    def should_be_set_in_worker_threads(self):
+        return self.threading_layer == "openmp"
+
 
 class _ControllingThreadOwnership(thread_local):
     """Count how many paired limit-unlimits have modified OpenBLAS.
@@ -681,19 +692,26 @@ class _ControllingThreadOwnership(thread_local):
     that have a shared process pool.
     """
 
-    count = 0
+    _count = 0
+
+    @property
+    def count(self):
+        """Return current thread's ownership count."""
+        return self._count
 
     def increment(self):
         """Increment ownership."""
-        self.count += 1
+        self._count += 1
 
     def decrement(self):
         """Decrement ownership."""
-        self.count -= 1
-        if self.count <= 0:
+        self._count -= 1
+        if self._count == 0:
             # If we're not currently the controlling thread, this will do
             # nothing, which is the desired behavior:
             OpenBLASController.clear_controlling_thread()
+        elif self._count < 0:
+            raise RuntimeError("decrement() called too many times, implying a bug")
 
 
 CONTROLLING_THREAD_OWNERSHIP = _ControllingThreadOwnership()
@@ -1138,9 +1156,6 @@ class _ThreadpoolLimiter:
     """
 
     def __init__(self, controller, *, limits=None, user_api=None):
-        if user_api is not None:
-            # Ensure we only restore the libraries we actually modified:
-            controller = controller.select(user_api=user_api)
         self._controller = controller
         self._limits, self._user_api = _check_limiter_params(
             controller, limits, user_api
@@ -1155,8 +1170,10 @@ class _ThreadpoolLimiter:
         return self
 
     def __exit__(self, type, value, traceback):
-        self.restore_original_limits()
-        CONTROLLING_THREAD_OWNERSHIP.decrement()
+        try:
+            self.restore_original_limits()
+        finally:
+            CONTROLLING_THREAD_OWNERSHIP.decrement()
 
     @classmethod
     def wrap(cls, controller, *, limits=None, user_api=None):
@@ -1167,7 +1184,29 @@ class _ThreadpoolLimiter:
 
     def restore_original_limits(self):
         """Set the limits back to their original values"""
-        for lib_controller, original_info in self._original_info.items():
+        # Why in reverse?
+        #
+        # Consider the example of two libraries that are controlling
+        # OpenBLAS+pthreads, e.g. librocm in some configurations. Both control
+        # the same shared state. Initial state is 10 cores, we're limiting to
+        # 1.
+        #
+        # If library A modifies first, when B is reached it will trigger
+        # the _set_threadpool_limits logic, and since it doesn't know the state
+        # is shared it will think this is _THIS_THREAD_TOOK_CONTROL. That means
+        # it previous num threads will be updated. But it will be updated with
+        # the _current_ num threads, which is 1. So now we have:
+        #
+        # * A will restore OpenBLAS to 12.
+        # * B will restore OpenBLAS to 1.
+        #
+        # By restoring in reverse order, we override the incorrect info in B.
+        # This is not a perfect solution; there's still a race condition
+        # involved with other threads. But the bigger problem of shared state
+        # is much harder to solve, and at least doing it in reverse order moves
+        # us from limit always ending up wrong to limit only ending up wrong
+        # occasionally due to race condition.
+        for lib_controller, original_info in reversed(self._original_info.items()):
             lib_controller.set_num_threads(original_info["num_threads"])
 
     # Alias of `restore_original_limits` for backward compatibility
@@ -1227,6 +1266,8 @@ class _ThreadpoolLimiter:
             elif lib_controller.user_api in self._limits:
                 num_threads = self._limits[lib_controller.user_api]
             else:
+                # We didn't set it, so we shouldn't restore it:
+                self._original_info.pop(lib_controller)
                 continue
 
             if num_threads is not None:
@@ -1334,7 +1375,9 @@ class threadpool_limits(_ThreadpoolLimiter):
     and actual behavior can depend on the controlled libraries. Notably,
     OpenBLAS built with the "windows" or "pthreads" threading layers uses a
     process-wide thread pool instead of independently controlled thread pools
-    per calling threads.
+    per calling threads. OpenBLAS with "openmp" attempts to have thread-local
+    settings by using the OpenMP-specific thread limiting API, so it will also
+    modify OpenMP settings.
 
     Parameters
     ----------
@@ -1580,14 +1623,7 @@ class ThreadpoolController:
         new_limits = []
 
         for lib_controller in controller.lib_controllers:
-            # If this logic grows beyond OpenBLAS, maybe add a new API to
-            # LibController to detect shared process pools:
-            if (
-                isinstance(lib_controller, OpenBLASController)
-                and lib_controller.threading_layer != "openmp"
-            ):
-                # Worker threads shouldn't try to set OpenBLAS-pthreads global
-                # state in their initializer, because it might never get restored.
+            if not lib_controller.should_be_set_in_worker_threads():
                 continue
 
             new_limits.append(
@@ -1697,8 +1733,9 @@ class ThreadpoolController:
             # Non-Linux Unix platforms.
             self._find_libraries_with_dl_iterate_phdr()
 
-        # Make FlexiBLASController last, so some of the OpenBLAS special-casing
-        # we do gets overriden by FlexiBLAS if FlexiBLAS is using OpenBLAS:
+        # Make FlexiBLASController last, so FlexiBLAS is using
+        # OpenBLAS-pthreads the latter runs first, ensuring its special case
+        # logic for e.g. _THIS_THREAD_TOOK_CONTROL gets correct results.
         for lib in self.lib_controllers[:]:
             if isinstance(lib, FlexiBLASController):
                 self.lib_controllers.remove(lib)

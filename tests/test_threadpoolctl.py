@@ -528,8 +528,9 @@ def test_get_original_num_threads(limit):
     # Tests the method get_original_num_threads of the context manager
     with threadpool_limits(limits=2, user_api="blas") as ctx:
         # set different blas num threads to start with (when multiple openblas)
-        if len(ctx._controller.select(user_api="blas")) > 1:
-            ctx._controller.lib_controllers[0].set_num_threads(1)
+        blas_controller = ctx._controller.select(user_api="blas")
+        if len(blas_controller) > 1:
+            blas_controller.lib_controllers[0].set_num_threads(1)
 
         original_info = ThreadpoolController().info()
         with threadpool_limits(limits=limit, user_api="blas") as threadpoolctx:
@@ -721,7 +722,7 @@ def run_in_thread(f, *args, **kwargs):
     return thread
 
 
-def test_openblas_non_openmp_restricted_to_controlling_thread():
+def test_openblas_non_openmp_restricted_to_controlling_thread(request):
     """Only one thread can set number of threads for non-OpenMP OpenBLAS."""
     openblas_controller = ThreadpoolController().select(internal_api="openblas")
 
@@ -731,14 +732,17 @@ def test_openblas_non_openmp_restricted_to_controlling_thread():
     for openblas_lib in openblas_controller.lib_controllers:
         if openblas_lib.get_num_threads() > 1:
             if openblas_lib.threading_layer == "openmp":
-                check_openblas_openmp_no_controlling_thread(openblas_lib)
+                check_openblas_openmp_no_controlling_thread(openblas_lib, request)
             else:
                 check_openblas_non_openmp_restricted_to_controlling_thread(openblas_lib)
 
 
-def check_openblas_openmp_no_controlling_thread(openblas_lib):
+def check_openblas_openmp_no_controlling_thread(openblas_lib, request):
     orig_num_threads = openblas_lib.get_num_threads()
     assert orig_num_threads > 1
+
+    # Restore number of threads for future tests:
+    request.addfinalizer(lambda: openblas_lib.set_num_threads(orig_num_threads))
 
     # This thread can change num threads:
     openblas_lib.set_num_threads(1)
@@ -1132,7 +1136,6 @@ def _race_condition_skip_problem_platforms():
 
 
 def test_overlapping_context_manager_restores_correctly(request):
-    """A thread that failed to set should also not restore."""
     _race_condition_skip_problem_platforms()
 
     libs, orig_limits = _require_resizable_non_openmp_openblas()
@@ -1142,14 +1145,14 @@ def test_overlapping_context_manager_restores_correctly(request):
 
     a_in, b_in, a_out = (Event() for _ in range(3))
 
-    a_limits_correct = []
-    b_limits_correct = []
+    a_limits = []
+    b_limits = []
 
     def A():
         with threadpool_limits(2):
             a_in.set()
             b_in.wait()
-        a_limits_correct.append(openmp.info() == original_openmp_info)
+        a_limits.append(openmp.info())
         a_out.set()
 
     def B():
@@ -1157,7 +1160,7 @@ def test_overlapping_context_manager_restores_correctly(request):
         with threadpool_limits(1):  # snapshot taken while A's limit is active
             b_in.set()
             a_out.wait()
-        b_limits_correct.append(openmp.info() == original_openmp_info)
+        b_limits.append(openmp.info())
 
     ts = [Thread(target=A), Thread(target=B)]
     for t in ts:
@@ -1165,14 +1168,14 @@ def test_overlapping_context_manager_restores_correctly(request):
     for t in ts:
         t.join()
 
-    assert a_limits_correct == [True]
-    assert b_limits_correct == [True]
+    assert a_limits == [original_openmp_info]
+    assert b_limits == [original_openmp_info]
+    # The key part, OpenBLAS should be restored:
     assert [lib.get_num_threads() for lib in libs] == orig_limits
     assert openmp.info() == original_openmp_info
 
 
 def test_overlapping_set_and_restore(request):
-    """A thread that failed to set should also not restore."""
     _race_condition_skip_problem_platforms()
 
     libs, orig_limits = _require_resizable_non_openmp_openblas()
@@ -1182,15 +1185,15 @@ def test_overlapping_set_and_restore(request):
 
     a_in, b_in, a_out = (Event() for _ in range(3))
 
-    a_limits_correct = []
-    b_limits_correct = []
+    a_limits = []
+    b_limits = []
 
     def A():
         limiter = threadpool_limits(2)
         a_in.set()
         b_in.wait()
         limiter.restore_original_limits()
-        a_limits_correct.append(openmp.info() == original_openmp_info)
+        a_limits.append(openmp.info())
         a_out.set()
 
     def B():
@@ -1199,7 +1202,7 @@ def test_overlapping_set_and_restore(request):
         b_in.set()
         a_out.wait()
         limiter.restore_original_limits()
-        b_limits_correct.append(openmp.info() == original_openmp_info)
+        b_limits.append(openmp.info())
 
     ts = [Thread(target=A), Thread(target=B)]
     for t in ts:
@@ -1207,8 +1210,9 @@ def test_overlapping_set_and_restore(request):
     for t in ts:
         t.join()
 
-    assert a_limits_correct == [True]
-    assert b_limits_correct == [True]
+    assert a_limits == [original_openmp_info]
+    assert b_limits == [original_openmp_info]
+    # The key part, OpenBLAS should be restored:
     assert [lib.get_num_threads() for lib in libs] == orig_limits
     assert openmp.info() == original_openmp_info
 
@@ -1845,6 +1849,11 @@ def test_restore_only_restores_modified_limits(api1, api2, request):
         pytest.skip("need both BLAS and OpenMP")
     if orig_limit1 < 3 or orig_limit2 < 3:
         pytest.skip("need at least 3 cores")
+    for lib in [lib1, lib2]:
+        if isinstance(lib, OpenBLASController) and lib.threading_layer == "openmp":
+            pytest.skip(
+                "OpenBLAS-openmp uses omp_num_threads, which confuses this test"
+            )
 
     # Best effort to restore the a neutral state in case of test
     # failure.
@@ -1864,6 +1873,18 @@ def test_restore_only_restores_modified_limits(api1, api2, request):
     assert lib2.get_num_threads() == 2
 
     # This should only overwrite limits for api2, not api1:
+    limiter2.restore_original_limits()
+    assert lib1.get_num_threads() == orig_limit1
+    assert lib2.get_num_threads() == orig_limit2
+
+    # limit(limits={user_api: 1}) should restore only itself:
+    limiter1 = threadpool_limits(limits={api1: 1})
+    limiter2 = threadpool_limits(limits={api2: 2})
+    assert lib1.get_num_threads() == 1
+    assert lib2.get_num_threads() == 2
+    limiter1.restore_original_limits()
+    assert lib1.get_num_threads() == orig_limit1
+    assert lib2.get_num_threads() == 2
     limiter2.restore_original_limits()
     assert lib1.get_num_threads() == orig_limit1
     assert lib2.get_num_threads() == orig_limit2

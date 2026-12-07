@@ -636,10 +636,8 @@ Current libraries where `threadpoolctl` explicitly makes this choice are:
   sequential BLAS calls within an OpenMP parallel region, see
   [Sequential BLAS within OpenMP parallel region](#sequential-blas-within-openmp-parallel-region).
 
-When using OpenMP, a limit specific to the current is also the default on Linux
-and macOS. On Windows OpenMP has a per-thread worker pool but the limiting API
 When using OpenMP, a limit specific to the current thread is also the default on
-Linux and macOS. On Windows OpenMP has a per-thread worker pool but the limiting API
+Linux and macOS. On Windows OpenMP has a per-thread worker pool but the limiting API affects all threads.
 
 ### Checking the behavior of your installed libraries
 

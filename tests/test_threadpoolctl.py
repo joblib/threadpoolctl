@@ -722,7 +722,7 @@ def run_in_thread(f, *args, **kwargs):
     return thread
 
 
-def test_openblas_non_openmp_restricted_to_controlling_thread():
+def test_openblas_non_openmp_restricted_to_controlling_thread(request):
     """Only one thread can set number of threads for non-OpenMP OpenBLAS."""
     openblas_controller = ThreadpoolController().select(internal_api="openblas")
 
@@ -732,14 +732,17 @@ def test_openblas_non_openmp_restricted_to_controlling_thread():
     for openblas_lib in openblas_controller.lib_controllers:
         if openblas_lib.get_num_threads() > 1:
             if openblas_lib.threading_layer == "openmp":
-                check_openblas_openmp_no_controlling_thread(openblas_lib)
+                check_openblas_openmp_no_controlling_thread(openblas_lib, request)
             else:
                 check_openblas_non_openmp_restricted_to_controlling_thread(openblas_lib)
 
 
-def check_openblas_openmp_no_controlling_thread(openblas_lib):
+def check_openblas_openmp_no_controlling_thread(openblas_lib, request):
     orig_num_threads = openblas_lib.get_num_threads()
     assert orig_num_threads > 1
+
+    # Restore number of threads for future tests:
+    request.addfinalizer(lambda: openblas_lib.set_num_threads(orig_num_threads))
 
     # This thread can change num threads:
     openblas_lib.set_num_threads(1)

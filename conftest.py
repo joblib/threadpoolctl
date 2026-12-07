@@ -32,8 +32,12 @@ def ensure_threadpoolctl_limits_do_not_leak(request):
     from threadpoolctl import get_cached_controller
 
     controller = get_cached_controller()
-    original = controller.info()
+
+    def summarized_info():
+        return {d["filepath"]: d["num_threads"] for d in controller.info()}
+
+    original = summarized_info()
     try:
         yield
     finally:
-        assert controller.info() == original
+        assert summarized_info() == original

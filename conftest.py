@@ -23,7 +23,7 @@ def reset_openblas_controlling_thread():
 def ensure_threadpoolctl_limits_do_not_leak(request):
     if (
         request.function is not None
-        and getattr(request.function, "__name__") == "test_libomp_libiomp_warning"
+        and getattr(request.function, "__name__", None) == "test_libomp_libiomp_warning"
     ):
         # Don't check in this case:
         yield

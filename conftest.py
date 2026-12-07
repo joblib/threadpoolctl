@@ -17,3 +17,15 @@ def reset_openblas_controlling_thread():
         yield
     finally:
         OpenBLASController.clear_controlling_thread(force=True)
+
+
+@pytest.fixture(autouse=True)
+def ensure_threadpoolctl_limits_do_not_leak():
+    from threadpoolctl import get_cached_controller
+
+    controller = get_cached_controller()
+    original = controller.info()
+    try:
+        yield
+    finally:
+        assert controller.info() == original

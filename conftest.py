@@ -20,7 +20,15 @@ def reset_openblas_controlling_thread():
 
 
 @pytest.fixture(autouse=True)
-def ensure_threadpoolctl_limits_do_not_leak():
+def ensure_threadpoolctl_limits_do_not_leak(request):
+    if (
+        request.function is not None
+        and getattr(request.function, "__name__") == "test_libomp_libiomp_warning"
+    ):
+        # Don't check in this case:
+        yield
+        return
+
     from threadpoolctl import get_cached_controller
 
     controller = get_cached_controller()

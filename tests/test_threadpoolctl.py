@@ -528,8 +528,9 @@ def test_get_original_num_threads(limit):
     # Tests the method get_original_num_threads of the context manager
     with threadpool_limits(limits=2, user_api="blas") as ctx:
         # set different blas num threads to start with (when multiple openblas)
-        if len(ctx._controller.select(user_api="blas")) > 1:
-            ctx._controller.lib_controllers[0].set_num_threads(1)
+        blas_controller = ctx._controller.select(user_api="blas")
+        if len(blas_controller) > 1:
+            blas_controller.lib_controllers[0].set_num_threads(1)
 
         original_info = ThreadpoolController().info()
         with threadpool_limits(limits=limit, user_api="blas") as threadpoolctx:

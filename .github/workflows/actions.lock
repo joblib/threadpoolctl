@@ -17,7 +17,7 @@ workflows:
         - 'actions/setup-python@v7.1.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'codecov/codecov-action@v7.1.1'
-        - 'conda-incubator/setup-miniconda@v4.1.0'
+        - 'prefix-dev/setup-pixi@v0.11.2'
     '.github/workflows/verify-actions-lock.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:
@@ -68,11 +68,11 @@ dependencies:
         repo_id: 200299178
         uses:
             - 'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd'
-    'conda-incubator/setup-miniconda@v4.1.0':
-        ref: 'v4.1.0'
-        commit: 'sha1-be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb'
-        owner_id: 68608217
-        repo_id: 228279841
+    'prefix-dev/setup-pixi@v0.11.2':
+        ref: 'v0.11.2'
+        commit: 'sha1-ad1da6449d9e506fd127fd67ab2d054a769f6a94'
+        owner_id: 111356225
+        repo_id: 686703662
     'pypa/gh-action-pypi-publish@v1.14.3':
         ref: 'v1.14.3'
         commit: 'sha1-7245906fb61fa33a13554f9d5fb856fe61758086'

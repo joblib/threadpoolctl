@@ -13,7 +13,7 @@ repos:
       - id: check-added-large-files
         # pixi.lock records every CI environment. It is larger than the
         # 500kB default, and it is generated rather than written by hand.
-        args: ["--maxkb=2000"]
+        exclude: ^pixi\.lock$
       - id: detect-private-key
 
   - repo: https://github.com/charliermarsh/ruff-pre-commit

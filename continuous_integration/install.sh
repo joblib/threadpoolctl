@@ -68,7 +68,7 @@ make_conda() {
 }
 
 
-if [[ -n "${PIXI_ENVIRONMENT_NAME:-}" ]]; then
+if [[ -n "${PIXI_ENVIRONMENT_NAME}" ]]; then
     # Packages come from the locked pixi environment. These steps are the
     # pieces that are not conda/pip packages: Homebrew OpenMP, BLIS,
     # FlexiBLAS, and the nightly wheels.
@@ -155,7 +155,7 @@ elif [[ "$INSTALL_BLAS" == "flexiblas" ]]; then
 
 fi
 
-if [[ -z "${PIXI_ENVIRONMENT_NAME:-}" ]]; then
+if [[ -z "${PIXI_ENVIRONMENT_NAME}" ]]; then
     python -m pip install -v -q -r dev-requirements.txt
 fi
 bash ./continuous_integration/build_test_ext.sh

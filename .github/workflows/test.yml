@@ -31,8 +31,6 @@ jobs:
         with:
           pixi-version: v0.82.0
           environments: default
-          cache: true
-          locked: true
       - name: Run pre-commit checks
         run: pixi run --locked lint
 
@@ -323,8 +321,6 @@ jobs:
         with:
           pixi-version: v0.82.0
           environments: ${{ matrix.PIXI_ENVIRONMENT }}
-          cache: true
-          locked: true
 
       - name: Install dependencies
         if: ${{ !matrix.PIXI_ENVIRONMENT }}

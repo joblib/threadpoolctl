@@ -46,7 +46,6 @@ jobs:
 
           # Windows env with numpy, scipy,MKL installed through conda-forge
           - name: pylatest_conda_forge_mkl
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-forge-mkl
             os: windows-latest
             # TODO: revert to "*" once OpenCV can be imported with Python 3.15
@@ -58,7 +57,6 @@ jobs:
             INSTALL_OPENCV: "true"
           # Windows env with numpy, scipy, OpenBLAS installed through conda-forge
           - name: pylatest_conda_forge_openblas
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-forge-openblas
             os: windows-latest
             # TODO: revert to "*" once OpenCV can be imported with Python 3.15
@@ -70,7 +68,6 @@ jobs:
             INSTALL_OPENCV: "true"
           # Windows env with numpy, scipy installed through conda default channel
           - name: py311_conda
-            USE_PIXI: true
             PIXI_ENVIRONMENT: py311-conda
             os: windows-latest
             PYTHON_VERSION: "3.11"
@@ -78,7 +75,6 @@ jobs:
             INSTALL_OPENCV: "true"
           # Windows env with numpy, scipy installed through pip
           - name: py310_pip
-            USE_PIXI: true
             PIXI_ENVIRONMENT: py310-pip
             os: windows-latest
             PYTHON_VERSION: "3.10"
@@ -87,7 +83,6 @@ jobs:
 
           # MacOS env with OpenMP installed through homebrew
           - name: py310_conda_homebrew_libomp
-            USE_PIXI: true
             PIXI_ENVIRONMENT: py310-conda-homebrew-libomp
             os: macos-latest
             PYTHON_VERSION: "3.10"
@@ -100,7 +95,6 @@ jobs:
 
           # MacOS env with OpenBLAS and OpenMP installed through conda-forge compilers
           - name: pylatest_conda_forge_clang_openblas
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-forge-clang-openblas
             os: macos-latest
             PYTHON_VERSION: "*"
@@ -111,7 +105,6 @@ jobs:
 
           # MacOS env with FlexiBLAS
           - name: pylatest_flexiblas
-            USE_PIXI: true
             PIXI_ENVIRONMENT: macos-pylatest-flexiblas
             os: macos-latest
             PYTHON_VERSION: "*"
@@ -122,7 +115,6 @@ jobs:
           # are correctly handled. These stay on the distro interpreter: the
           # packages under test are apt packages, not a conda environment.
           - name: py310_ubuntu_atlas_gcc_gcc
-            USE_PIXI: false
             os: ubuntu-22.04
             PYTHON_VERSION: "3.10"
             PACKAGER: "ubuntu"
@@ -130,7 +122,6 @@ jobs:
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
           - name: py310_ubuntu_openblas_gcc_gcc
-            USE_PIXI: false
             os: ubuntu-22.04
             PYTHON_VERSION: "3.10"
             PACKAGER: "ubuntu"
@@ -140,7 +131,6 @@ jobs:
 
           # Linux environment with development versions of numpy and scipy
           - name: pylatest_pip_dev
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-pip-dev
             os : ubuntu-24.04
             PACKAGER: "pip-dev"
@@ -151,7 +141,6 @@ jobs:
 
           # Linux + Python 3.10 and homogeneous runtime nesting.
           - name: py310_conda_openblas_clang_clang
-            USE_PIXI: true
             PIXI_ENVIRONMENT: py310-conda-openblas-clang-clang
             os: ubuntu-24.04
             PACKAGER: "conda"
@@ -164,7 +153,6 @@ jobs:
           # Linux environment with MKL and Clang (known to be unsafe for
           # threadpoolctl) to only test the warning from multiple OpenMP.
           - name: pylatest_conda_mkl_clang_gcc
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-mkl-clang-gcc
             os: ubuntu-24.04
             PYTHON_VERSION: "*"
@@ -175,7 +163,6 @@ jobs:
             TESTS: "libomp_libiomp_warning"
           # Linux environment with MKL, safe for threadpoolctl.
           - name: pylatest_conda_mkl_gcc_gcc
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-mkl-gcc-gcc
             os: ubuntu-24.04
             PYTHON_VERSION: "*"
@@ -189,7 +176,6 @@ jobs:
           # Linux + Python 3.11 with numpy / scipy installed with pip from PyPI
           # and heterogeneous OpenMP runtimes.
           - name: py311_pip_openblas_gcc_clang
-            USE_PIXI: true
             PIXI_ENVIRONMENT: py311-pip-openblas-gcc-clang
             os: ubuntu-24.04
             PACKAGER: "pip"
@@ -199,7 +185,6 @@ jobs:
           # Linux + conda-forge Python RC, extra deps from PyPI.
           # OpenCV is omitted: no wheels for the current RC ABI yet.
           - name: pyrc_pip
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pyrc-pip
             os: ubuntu-24.04
             PACKAGER: "pip"
@@ -212,7 +197,6 @@ jobs:
             CC_INNER_LOOP: "gcc"
           # Linux + conda-forge free-threaded Python RC, extra deps from PyPI.
           - name: pyrc_ft_pip
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pyrc-ft-pip
             os: ubuntu-24.04
             PACKAGER: "pip"
@@ -226,7 +210,6 @@ jobs:
             CC_INNER_LOOP: "gcc"
           # Linux environment with numpy from conda-forge channel and openblas-openmp
           - name: pylatest_conda_forge
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-forge
             os: ubuntu-24.04
             PACKAGER: "conda-forge"
@@ -238,7 +221,6 @@ jobs:
             CC_INNER_LOOP: "gcc"
           # Linux environment with no numpy and heterogeneous OpenMP runtimes.
           - name: pylatest_conda_nonumpy_gcc_clang
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-conda-nonumpy-gcc-clang
             os: ubuntu-24.04
             PACKAGER: "conda"
@@ -249,7 +231,6 @@ jobs:
 
           # Linux environments with numpy linked to BLIS
           - name: pylatest_blis_gcc_clang_openmp
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-blis-gcc-clang-openmp
             os: ubuntu-24.04
             PYTHON_VERSION: "*"
@@ -260,7 +241,6 @@ jobs:
             BLIS_CC: "clang-18"
             BLIS_ENABLE_THREADING: "openmp"
           - name: pylatest_blis_clang_gcc_pthreads
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-blis-clang-gcc-pthreads
             os: ubuntu-24.04
             PYTHON_VERSION: "*"
@@ -271,7 +251,6 @@ jobs:
             BLIS_CC: "gcc-12"
             BLIS_ENABLE_THREADING: "pthreads"
           - name: pylatest_blis_no_threading
-            USE_PIXI: true
             PIXI_ENVIRONMENT: pylatest-blis-no-threading
             os: ubuntu-24.04
             PYTHON_VERSION: "*"
@@ -284,7 +263,6 @@ jobs:
 
           # Linux env with FlexiBLAS
           - name: pylatest_flexiblas
-            USE_PIXI: true
             PIXI_ENVIRONMENT: linux-pylatest-flexiblas
             os: ubuntu-24.04
             PYTHON_VERSION: "*"
@@ -295,7 +273,6 @@ jobs:
 
           # Python 3.14, free-threaded
           - name: py314_freethreaded_pip_openblas
-            USE_PIXI: true
             PIXI_ENVIRONMENT: py314-freethreaded-pip-openblas
             os: ubuntu-24.04
             PACKAGER: "conda-forge"
@@ -308,7 +285,6 @@ jobs:
           # Ubuntu 24.04, which has glibc with different dl_iterate_phdr than
           # latest Ubuntus.
           - name: ubuntu24_04
-            USE_PIXI: true
             PIXI_ENVIRONMENT: ubuntu24-04
             os: ubuntu-24.04
             PACKAGER: "conda-forge"
@@ -342,7 +318,7 @@ jobs:
             ccache-flexiblas-${{ matrix.os }}-
 
       - name: Set up Pixi
-        if: matrix.USE_PIXI
+        if: matrix.PIXI_ENVIRONMENT
         uses: prefix-dev/setup-pixi@v0.11.2
         with:
           pixi-version: v0.82.0
@@ -351,17 +327,17 @@ jobs:
           locked: true
 
       - name: Install dependencies
-        if: ${{ !matrix.USE_PIXI }}
+        if: ${{ !matrix.PIXI_ENVIRONMENT }}
         run: |
           ./continuous_integration/install.sh
 
       - name: Test library
-        if: ${{ !matrix.USE_PIXI }}
+        if: ${{ !matrix.PIXI_ENVIRONMENT }}
         run: |
           ./continuous_integration/run_tests.sh
 
       - name: Run tests
-        if: matrix.USE_PIXI
+        if: matrix.PIXI_ENVIRONMENT
         run: pixi run --locked --environment ${{ matrix.PIXI_ENVIRONMENT }} test
 
       - name: Upload test results

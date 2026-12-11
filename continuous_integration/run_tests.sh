@@ -4,15 +4,6 @@ set -xe
 
 if [[ -n "${PIXI_ENVIRONMENT_NAME:-}" ]]; then
     pixi list
-elif [[ "$PACKAGER" == conda* ]] || [[ -z "$PACKAGER" ]]; then
-    source "$CONDA/etc/profile.d/conda.sh"
-    conda activate testenv
-    conda list
-elif [[ "$PACKAGER" == pip* ]]; then
-    # we actually use conda to install the base environment:
-    source "$CONDA/etc/profile.d/conda.sh"
-    conda activate testenv
-    pip list
 elif [[ "$PACKAGER" == "ubuntu" ]]; then
     source testenv/bin/activate
     pip list

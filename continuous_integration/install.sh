@@ -92,19 +92,6 @@ if [[ -n "${PIXI_ENVIRONMENT_NAME}" ]]; then
         dev_anaconda_url=https://pypi.anaconda.org/scientific-python-nightly-wheels/simple
         python -m pip install --pre --upgrade --timeout=60 --extra-index $dev_anaconda_url numpy scipy
     fi
-elif [[ "$PACKAGER" == "conda" ]]; then
-    TO_INSTALL=""
-    if [[ "$NO_NUMPY" != "true" ]]; then
-        TO_INSTALL="$TO_INSTALL numpy scipy"
-        if [[ -n "$BLAS" ]]; then
-            TO_INSTALL="$TO_INSTALL blas=*=$BLAS"
-        fi
-    fi
-    if [[ "$INSTALL_OPENCV" == "true" ]]; then
-        TO_INSTALL="$TO_INSTALL opencv"
-    fi
-	make_conda "defaults" "$TO_INSTALL"
-
 elif [[ "$PACKAGER" == "conda-forge" ]]; then
     TO_INSTALL="numpy scipy blas=*=$BLAS"
     if [[ "$BLAS" == "openblas" && "$OPENBLAS_THREADING_LAYER" == "openmp" ]]; then

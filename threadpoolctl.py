@@ -227,7 +227,7 @@ class _ALREADY_HAD_CONTROL:
 
 
 class LibController(ABC):
-    """Abstract base class for the individual library controllers
+    """Abstract base class for the individual library controllers.
 
     A library controller must expose the following class attributes:
         - user_api : str
@@ -260,6 +260,15 @@ class LibController(ABC):
 
     In addition, each library controller may expose internal API specific entries. They
     must be set as attributes in the `set_additional_attributes` method.
+
+    Parameters
+    ----------
+    filepath : str or None, default=None
+        Path to the loaded shared library.
+    prefix : str or None, default=None
+        Filename prefix of the shared library.
+    parent : ThreadpoolController or None, default=None
+        Parent ``ThreadpoolController`` instance managing this controller.
     """
 
     @final
@@ -278,10 +287,15 @@ class LibController(ABC):
 
         Parameters
         ----------
-        debugging_info : bool
-
+        debugging_info : bool, default=False
             Include extra fields which require more intrusive actions to
             obtain, and which can't always reliably be determined.
+
+        Returns
+        -------
+        dict
+            Dictionary containing metadata and the current thread limit for
+            this library.
         """
         hidden_attrs = ("dynlib", "parent", "_symbol_prefix", "_symbol_suffix")
         result = {
@@ -297,31 +311,48 @@ class LibController(ABC):
         return result
 
     def set_additional_attributes(self):
-        """Set additional attributes meant to be exposed in the info dict"""
+        """Set additional attributes meant to be exposed in the info dict."""
 
     @property
     def num_threads(self):
-        """Exposes the current thread limit as a dynamic property
+        """Current thread limit exposed as a dynamic property.
 
-        This is not meant to be used or overriden by subclasses.
+        This is not meant to be used or overridden by subclasses.
         """
         return self.get_num_threads()
 
     @abstractmethod
     def get_num_threads(self):
-        """Return the maximum number of threads available to use"""
+        """Return the maximum number of threads available to use.
+
+        Returns
+        -------
+        int or None
+            The current maximum number of threads, or None if unavailable.
+        """
 
     @abstractmethod
     def set_num_threads(self, num_threads):
-        """Set the maximum number of threads to use
+        """Set the maximum number of threads to use.
 
         When possible, implementations of this method should choose a thread
         limiting API that only applies to the current thread.
+
+        Parameters
+        ----------
+        num_threads : int
+            The maximum number of threads to use.
         """
 
     @abstractmethod
     def get_version(self):
-        """Return the version of the shared library"""
+        """Return the version of the shared library.
+
+        Returns
+        -------
+        str or None
+            The version string of the shared library, or None if unavailable.
+        """
 
     def _find_affixes(self):
         """Return the affixes for the symbols of the shared library"""
@@ -569,6 +600,12 @@ class OpenBLASController(LibController):
         By default, only the controlling thread has an effect when calling this
         method.  You can have any thread clear the controlling thread by
         setting ``force=True``.
+
+        Parameters
+        ----------
+        force : bool, default=False
+            If True, clear the controlling thread even if called from a
+            different thread.
         """
         with cls._SHARED_STATE.lock:
             if force or cls._SHARED_STATE.controlling_thread is current_thread():
@@ -792,7 +829,20 @@ class FlexiBLASController(LibController):
         return self._get_current_backend()
 
     def info(self, debugging_info: bool = False):
-        """Return relevant info wrapped in a dict"""
+        """Return relevant info wrapped in a dict.
+
+        Parameters
+        ----------
+        debugging_info : bool, default=False
+            Include extra fields which require more intrusive actions to
+            obtain, and which can't always reliably be determined.
+
+        Returns
+        -------
+        dict
+            Dictionary containing metadata, the current thread limit, and the
+            loaded and current FlexiBLAS backends.
+        """
         # We override the info method because the loaded and current backends
         # are dynamic properties
         exposed_attrs = super().info(debugging_info=debugging_info)
@@ -863,7 +913,7 @@ class FlexiBLASController(LibController):
         return backend.value.decode("utf-8")
 
     def switch_backend(self, backend):
-        """Switch the backend of FlexiBLAS
+        """Switch the backend of FlexiBLAS.
 
         Parameters
         ----------
@@ -1013,7 +1063,14 @@ _ALL_OPENMP_LIBRARIES = OpenMPController.filename_prefixes
 
 
 def register(controller):
-    """Register a new controller"""
+    """Register a new library controller.
+
+    Parameters
+    ----------
+    controller : type of LibController
+        A subclass of ``LibController`` to include when inspecting loaded
+        shared libraries.
+    """
     _ALL_CONTROLLERS.append(controller)
     _ALL_USER_APIS.append(controller.user_api)
     _ALL_INTERNAL_APIS.append(controller.internal_api)
@@ -1056,12 +1113,19 @@ def threadpool_info(debugging_info: bool = False):
 
     Parameters
     ----------
-    debugging_info : bool
+    debugging_info : bool, default=False
         Include extra fields which require more intrusive actions to obtain,
         and which can't always reliably be determined.
 
         - "thread_limit_scope": When setting the number of threads, what is
           affected. Possible values are "process", "current_thread", "unknown".
+
+    Returns
+    -------
+    list of dict
+        Information about each detected library. Each dict contains the keys
+        described above (plus ``"thread_limit_scope"`` when
+        ``debugging_info=True``).
     """
     return ThreadpoolController().info(debugging_info)
 
@@ -1166,7 +1230,7 @@ class _ThreadpoolLimiter:
         )
 
     def restore_original_limits(self):
-        """Set the limits back to their original values"""
+        """Set the limits back to their original values."""
         for lib_controller, original_info in self._original_info.items():
             lib_controller.set_num_threads(original_info["num_threads"])
 
@@ -1174,9 +1238,13 @@ class _ThreadpoolLimiter:
     unregister = restore_original_limits
 
     def get_original_num_threads(self):
-        """Original num_threads from before calling threadpool_limits
+        """Return original ``num_threads`` from before calling ``threadpool_limits``.
 
-        Return a dict `{user_api: num_threads}`.
+        Returns
+        -------
+        dict
+            Mapping ``{user_api: num_threads}`` of the original thread limits
+            for each tracked ``user_api``.
         """
         num_threads = {}
         warning_apis = []
@@ -1375,6 +1443,12 @@ class threadpool_limits(_ThreadpoolLimiter):
           by the BLAS libraries if they rely on OpenMP.
 
         - If None, this function will apply to all supported libraries.
+
+    Returns
+    -------
+    threadpool_limits
+        A limiter object that can also be used as a context manager to
+        restore the original limits on exit.
     """
 
     def __init__(self, limits=None, user_api=None):
@@ -1382,7 +1456,23 @@ class threadpool_limits(_ThreadpoolLimiter):
 
     @classmethod
     def wrap(cls, limits=None, user_api=None):
-        """Wrap a function, using ``get_cached_controller()`` on every call."""
+        """Wrap a function, using ``get_cached_controller()`` on every call.
+
+        Parameters
+        ----------
+        limits : int, dict, list, 'sequential_blas_under_openmp' or None, default=None
+            The maximal number of threads that can be used in thread pools.
+            See ``threadpool_limits`` for details.
+        user_api : str or None, default=None
+            APIs of libraries to limit. Used only if ``limits`` is an int.
+            See ``threadpool_limits`` for details.
+
+        Returns
+        -------
+        _ThreadpoolLimiterDecorator
+            A decorator that applies the specified thread limits when the
+            wrapped function is called and restores them upon return.
+        """
         return super().wrap(None, limits=limits, user_api=user_api)
 
 
@@ -1398,7 +1488,10 @@ information and possible workarounds, please see
 
 
 class ThreadpoolController:
-    """Collection of LibController objects for all loaded supported libraries
+    """Collection of LibController objects for all loaded supported libraries.
+
+    Inspects loaded native libraries on instantiation and provides methods to
+    query and limit their thread pools.
 
     Attributes
     ----------
@@ -1428,9 +1521,14 @@ class ThreadpoolController:
 
         Parameters
         ----------
-        debugging_info : bool
+        debugging_info : bool, default=False
             Include extra fields which require more intrusive actions to
             obtain, and which can't always reliably be determined.
+
+        Returns
+        -------
+        list of dict
+            Information dictionaries for each detected library controller.
         """
         return [
             lib_controller.info(debugging_info=debugging_info)
@@ -1438,8 +1536,7 @@ class ThreadpoolController:
         ]
 
     def select(self, **kwargs):
-        """Return a ThreadpoolController containing a subset of its current
-        library controllers
+        """Return a subset of this controller matching the given criteria.
 
         It will select all libraries matching at least one pair (key, value) from kwargs
         where key is an entry of the library info dict (like "user_api", "internal_api",
@@ -1449,6 +1546,18 @@ class ThreadpoolController:
         For instance, `ThreadpoolController().select(internal_api=["blis", "openblas"])`
         will select all library controllers whose internal_api is either "blis" or
         "openblas".
+
+        Parameters
+        ----------
+        **kwargs : dict
+            Key-value pairs matching attributes of the library controllers.
+            Each value may be a single value or a list of acceptable values.
+
+        Returns
+        -------
+        ThreadpoolController
+            A new ``ThreadpoolController`` containing the matching library
+            controllers.
         """
         for key, vals in kwargs.items():
             kwargs[key] = [vals] if not isinstance(vals, list) else vals
@@ -1544,9 +1653,18 @@ class ThreadpoolController:
               by the BLAS libraries if they rely on OpenMP.
 
             - If None, this function will apply to all supported libraries.
+
+        Returns
+        -------
+        _ThreadpoolLimiter
+            A limiter object that can also be used as a context manager to
+            restore the original limits on exit.
         """
         return _ThreadpoolLimiter(self, limits=limits, user_api=user_api)
 
+    @_format_docstring(
+        USER_APIS=", ".join(f'"{api}"' for api in _ALL_USER_APIS),
+    )
     def limit_in_worker_thread(self, *, limits=None, user_api=None):
         """Like ``limit()``, but for use in Python thread pool workers.
 
@@ -1566,6 +1684,12 @@ class ThreadpoolController:
         user_api : {USER_APIS} or None (default=None)
             APIs of libraries to limit. Used only if `limits` is an int.
             See limit() for more details.
+
+        Returns
+        -------
+        _ThreadpoolLimiter
+            A limiter object that can also be used as a context manager to
+            restore the original limits on exit.
         """
         if not isinstance(limits, int):
             raise TypeError(
@@ -1648,6 +1772,12 @@ class ThreadpoolController:
               by the BLAS libraries if they rely on OpenMP.
 
             - If None, this function will apply to all supported libraries.
+
+        Returns
+        -------
+        _ThreadpoolLimiterDecorator
+            A decorator that applies the specified thread limits when the
+            wrapped function is called and restores them upon return.
         """
         return _ThreadpoolLimiter.wrap(self, limits=limits, user_api=user_api)
 
@@ -2210,6 +2340,11 @@ def get_cached_controller() -> ThreadpoolController:
 
     The cached controller can be explicitly invalidated by calling the
     `reset_cached_controller()` module level function.
+
+    Returns
+    -------
+    ThreadpoolController
+        The cached ``ThreadpoolController`` instance.
     """
     global _CACHED_CONTROLLER, _CACHED_SYS_MODULES_LEN
     # Fast path with no lock: snapshot before the `None` check as

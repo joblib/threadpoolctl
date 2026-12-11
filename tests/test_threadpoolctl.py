@@ -683,6 +683,7 @@ def test_architecture():
         "skx",
         "haswell",
         "zen3",
+        "zen4",
         "generic",
     )
     for lib_info in threadpool_info():

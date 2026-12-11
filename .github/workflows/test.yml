@@ -219,7 +219,7 @@ jobs:
             os: ubuntu-24.04
             PYTHON_VERSION: "*"
             INSTALL_BLAS: "blis"
-            BLIS_NUM_THREAEDS: "4"
+            BLIS_NUM_THREADS: "4"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
             BLIS_CC: "clang-18"

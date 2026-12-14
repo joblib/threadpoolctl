@@ -131,7 +131,7 @@ _ThreadLimitScope = Literal[
 
 
 def _determine_thread_limit_scope(
-    get_n_threads: Callable[[], int], set_n_threads: Callable[[int], None]
+    get_n_threads: Callable[[], int | None], set_n_threads: Callable[[int], None]
 ) -> _ThreadLimitScope:
     """
     Run some experiments to determine the scope of the given get/set API.
@@ -148,6 +148,9 @@ def _determine_thread_limit_scope(
     semantics than "set to the default returned value".
     """
     previous = get_n_threads()
+    if previous is None:
+        # Without the current limit we could not restore it after the probe.
+        return "unknown"
 
     # Some plausible constraints we need to keep in mind:
     #

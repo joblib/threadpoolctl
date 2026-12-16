@@ -45,6 +45,7 @@ channels = [
 [feature.python-rc]
 channels = ["conda-forge", "conda-forge/label/python_rc"]
 
+# Keep in sync with dev-requirements.txt, used by the Ubuntu jobs.
 [feature.ci.pypi-dependencies]
 flit = "*"
 coverage = "*"
@@ -148,6 +149,9 @@ lint = { cmd = "pre-commit run --all-files --show-diff-on-failure", default-envi
 
 [environments]
 default = { features = ["lint"], no-default-feature = true }
+# TODO: switch py314 back to pylatest once OpenCV can be imported with
+# Python 3.15 on Windows. See
+# https://github.com/conda-forge/opencv-feedstock/issues/557
 pylatest-conda-forge-mkl = { features = ["ci", "win", "conda-forge", "py314", "numpy-scipy", "opencv", "blas-mkl", "conda-cli"], no-default-feature = true }
 pylatest-conda-forge-openblas = { features = ["ci", "win", "conda-forge", "py314", "numpy-scipy", "opencv", "blas-openblas", "conda-cli"], no-default-feature = true }
 py311-conda = { features = ["ci", "defaults-win", "py311", "numpy-scipy", "opencv", "conda-cli"], no-default-feature = true }
@@ -160,6 +164,8 @@ py310-conda-openblas-clang-clang = { features = ["ci", "linux", "defaults", "py3
 pylatest-conda-mkl-clang-gcc = { features = ["ci", "linux", "defaults", "pylatest", "numpy-scipy", "blas-mkl"], no-default-feature = true }
 pylatest-conda-mkl-gcc-gcc = { features = ["ci", "linux", "defaults", "pylatest", "numpy-scipy", "opencv", "blas-mkl"], no-default-feature = true }
 py311-pip-openblas-gcc-clang = { features = ["ci", "linux", "conda-forge", "py311", "pip-numpy-scipy"], no-default-feature = true }
+# Using "*" does not select the latest RC from the python_rc label, hence
+# the need to pin a specific Python version when testing against an RC.
 pyrc-pip = { features = ["ci", "linux", "python-rc", "py315", "pip-numpy-scipy"], no-default-feature = true }
 pyrc-ft-pip = { features = ["ci", "linux", "python-rc", "py315-freethreading", "pip-numpy-scipy"], no-default-feature = true }
 pylatest-conda-forge = { features = ["ci", "linux", "conda-forge", "pylatest", "numpy-scipy", "opencv", "blas-openblas", "openblas-openmp", "conda-cli"], no-default-feature = true }

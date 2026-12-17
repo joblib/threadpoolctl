@@ -145,7 +145,7 @@ python = "3.14.*"
 pre-commit = "==4.6.2"
 
 [feature.lint.tasks]
-lint = { cmd = "pre-commit run --all-files --show-diff-on-failure", default-environment = "default" }
+lint = { cmd = "pre-commit run --all-files --show-diff-on-failure" }
 
 [environments]
 default = { features = ["lint"], no-default-feature = true }

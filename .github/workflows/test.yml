@@ -30,7 +30,6 @@ jobs:
         uses: prefix-dev/setup-pixi@v0.11.2
         with:
           pixi-version: v0.82.0
-          environments: default
       - name: Run pre-commit checks
         run: pixi run --locked lint
 

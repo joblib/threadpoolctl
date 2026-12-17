@@ -158,7 +158,7 @@ py311-conda = { features = ["ci", "defaults-win", "py311", "numpy-scipy", "openc
 py310-pip = { features = ["ci", "win", "conda-forge", "py310", "pip-numpy-scipy", "pip-opencv"], no-default-feature = true }
 py310-conda-homebrew-libomp = { features = ["ci", "macos", "defaults", "py310", "numpy-scipy", "opencv", "blas-openblas", "conda-cli"], no-default-feature = true }
 pylatest-conda-forge-clang-openblas = { features = ["ci", "macos", "conda-forge", "pylatest", "numpy-scipy", "opencv", "blas-openblas", "osx-openmp", "conda-cli"], no-default-feature = true }
-macos-pylatest-flexiblas = { features = ["ci", "macos", "conda-forge", "pylatest", "flexiblas-build", "flexiblas-macos"], no-default-feature = true }
+macos-pylatest-flexiblas = { features = ["ci", "macos", "conda-forge", "pylatest", "flexiblas-build", "flexiblas-macos", "conda-cli"], no-default-feature = true }
 pylatest-pip-dev = { features = ["ci", "linux", "conda-forge", "pylatest"], no-default-feature = true }
 py310-conda-openblas-clang-clang = { features = ["ci", "linux", "defaults", "py310", "numpy-scipy", "opencv", "blas-openblas", "conda-cli"], no-default-feature = true }
 pylatest-conda-mkl-clang-gcc = { features = ["ci", "linux", "defaults", "pylatest", "numpy-scipy", "blas-mkl"], no-default-feature = true }

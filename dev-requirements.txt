@@ -1,3 +1,4 @@
+# Keep in sync with [feature.ci.pypi-dependencies] in pixi.toml.
 flit
 coverage
 psutil

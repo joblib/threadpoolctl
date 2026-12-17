@@ -26,17 +26,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Set up Python
-        uses: actions/setup-python@v7.1.0
+      - name: Set up Pixi
+        uses: prefix-dev/setup-pixi@v0.11.2
         with:
-          python-version: "3.14"
-
-      - name: Install pre-commit
-        run: |
-          pip install pre-commit==4.6.2
+          pixi-version: v0.82.0
       - name: Run pre-commit checks
-        run: |
-          pre-commit run --all-files --show-diff-on-failure
+        run: pixi run --locked lint
 
   testing:
     needs: linting
@@ -48,76 +43,51 @@ jobs:
 
           # Windows env with numpy, scipy,MKL installed through conda-forge
           - name: pylatest_conda_forge_mkl
+            PIXI_ENVIRONMENT: pylatest-conda-forge-mkl
             os: windows-latest
-            # TODO: revert to "*" once OpenCV can be imported with Python 3.15
-            # on Windows. See
-            # https://github.com/conda-forge/opencv-feedstock/issues/557
-            PYTHON_VERSION: "3.14"
-            PACKAGER: "conda-forge"
-            BLAS: "mkl"
-            INSTALL_OPENCV: "true"
           # Windows env with numpy, scipy, OpenBLAS installed through conda-forge
           - name: pylatest_conda_forge_openblas
+            PIXI_ENVIRONMENT: pylatest-conda-forge-openblas
             os: windows-latest
-            # TODO: revert to "*" once OpenCV can be imported with Python 3.15
-            # on Windows. See
-            # https://github.com/conda-forge/opencv-feedstock/issues/557
-            PYTHON_VERSION: "3.14"
-            PACKAGER: "conda-forge"
-            BLAS: "openblas"
-            INSTALL_OPENCV: "true"
           # Windows env with numpy, scipy installed through conda default channel
           - name: py311_conda
+            PIXI_ENVIRONMENT: py311-conda
             os: windows-latest
-            PYTHON_VERSION: "3.11"
-            PACKAGER: "conda"
-            INSTALL_OPENCV: "true"
           # Windows env with numpy, scipy installed through pip
           - name: py310_pip
+            PIXI_ENVIRONMENT: py310-pip
             os: windows-latest
-            PYTHON_VERSION: "3.10"
-            PACKAGER: "pip"
-            INSTALL_OPENCV: "true"
 
           # MacOS env with OpenMP installed through homebrew
           - name: py310_conda_homebrew_libomp
+            PIXI_ENVIRONMENT: py310-conda-homebrew-libomp
             os: macos-latest
-            PYTHON_VERSION: "3.10"
-            PACKAGER: "conda"
-            BLAS: "openblas"
             CC_OUTER_LOOP: "clang"
             CC_INNER_LOOP: "clang"
             INSTALL_LIBOMP: "homebrew"
-            INSTALL_OPENCV: "true"
 
           # MacOS env with OpenBLAS and OpenMP installed through conda-forge compilers
           - name: pylatest_conda_forge_clang_openblas
+            PIXI_ENVIRONMENT: pylatest-conda-forge-clang-openblas
             os: macos-latest
-            PYTHON_VERSION: "*"
-            PACKAGER: "conda-forge"
-            BLAS: "openblas"
-            INSTALL_LIBOMP: "conda-forge"
-            INSTALL_OPENCV: "true"
 
           # MacOS env with FlexiBLAS
           - name: pylatest_flexiblas
+            PIXI_ENVIRONMENT: macos-pylatest-flexiblas
             os: macos-latest
-            PYTHON_VERSION: "*"
             INSTALL_BLAS: "flexiblas"
-            PLATFORM_SPECIFIC_PACKAGES: "llvm-openmp"
 
           # Linux environments to test that packages that comes with Ubuntu 22.04
-          # are correctly handled.
+          # are correctly handled. These stay on the distro interpreter: the
+          # packages under test are apt packages, not a conda environment.
           - name: py310_ubuntu_atlas_gcc_gcc
             os: ubuntu-22.04
-            PYTHON_VERSION: "3.10"
             PACKAGER: "ubuntu"
             APT_BLAS: "libatlas3-base libatlas-base-dev"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
           - name: py310_ubuntu_openblas_gcc_gcc
             os: ubuntu-22.04
-            PYTHON_VERSION: "3.10"
             PACKAGER: "ubuntu"
             APT_BLAS: "libopenblas-base libopenblas-dev"
             CC_OUTER_LOOP: "gcc"
@@ -125,99 +95,76 @@ jobs:
 
           # Linux environment with development versions of numpy and scipy
           - name: pylatest_pip_dev
+            PIXI_ENVIRONMENT: pylatest-pip-dev
             os : ubuntu-24.04
             PACKAGER: "pip-dev"
-            PYTHON_VERSION: "*"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
-            INSTALL_OPENCV: "true"
 
           # Linux + Python 3.10 and homogeneous runtime nesting.
           - name: py310_conda_openblas_clang_clang
+            PIXI_ENVIRONMENT: py310-conda-openblas-clang-clang
             os: ubuntu-24.04
-            PACKAGER: "conda"
-            PYTHON_VERSION: "3.10"
-            BLAS: "openblas"
             CC_OUTER_LOOP: "clang-18"
             CC_INNER_LOOP: "clang-18"
-            INSTALL_OPENCV: "true"
 
           # Linux environment with MKL and Clang (known to be unsafe for
           # threadpoolctl) to only test the warning from multiple OpenMP.
           - name: pylatest_conda_mkl_clang_gcc
+            PIXI_ENVIRONMENT: pylatest-conda-mkl-clang-gcc
             os: ubuntu-24.04
-            PYTHON_VERSION: "*"
-            PACKAGER: "conda"
-            BLAS: "mkl"
             CC_OUTER_LOOP: "clang-18"
             CC_INNER_LOOP: "gcc"
             TESTS: "libomp_libiomp_warning"
           # Linux environment with MKL, safe for threadpoolctl.
           - name: pylatest_conda_mkl_gcc_gcc
+            PIXI_ENVIRONMENT: pylatest-conda-mkl-gcc-gcc
             os: ubuntu-24.04
-            PYTHON_VERSION: "*"
-            PACKAGER: "conda"
-            BLAS: "mkl"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
             MKL_THREADING_LAYER: "INTEL"
-            INSTALL_OPENCV: "true"
 
           # Linux + Python 3.11 with numpy / scipy installed with pip from PyPI
           # and heterogeneous OpenMP runtimes.
           - name: py311_pip_openblas_gcc_clang
+            PIXI_ENVIRONMENT: py311-pip-openblas-gcc-clang
             os: ubuntu-24.04
-            PACKAGER: "pip"
-            PYTHON_VERSION: "3.11"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "clang-18"
           # Linux + conda-forge Python RC, extra deps from PyPI.
           # OpenCV is omitted: no wheels for the current RC ABI yet.
           - name: pyrc_pip
+            PIXI_ENVIRONMENT: pyrc-pip
             os: ubuntu-24.04
-            PACKAGER: "pip"
-            # Using the "*" marker does not select the latest RC release
-            # from the conda-forge `python_rc` channel hence the need to pin
-            # a specific Python version when testing against an RC release.
-            PYTHON_VERSION: "3.15"
             PYTHON_RC: "true"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
           # Linux + conda-forge free-threaded Python RC, extra deps from PyPI.
           - name: pyrc_ft_pip
+            PIXI_ENVIRONMENT: pyrc-ft-pip
             os: ubuntu-24.04
-            PACKAGER: "pip"
-            # Using the "*" marker does not select the latest RC release
-            # from the conda-forge `python_rc` channel hence the need to pin
-            # a specific Python version when testing against an RC release.
-            PYTHON_VERSION: "3.15"
             PYTHON_RC: "true"
             FREETHREADING: "1"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
           # Linux environment with numpy from conda-forge channel and openblas-openmp
           - name: pylatest_conda_forge
+            PIXI_ENVIRONMENT: pylatest-conda-forge
             os: ubuntu-24.04
-            PACKAGER: "conda-forge"
-            PYTHON_VERSION: "*"
-            BLAS: "openblas"
-            OPENBLAS_THREADING_LAYER: "openmp"
-            INSTALL_OPENCV: "true"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
           # Linux environment with no numpy and heterogeneous OpenMP runtimes.
           - name: pylatest_conda_nonumpy_gcc_clang
+            PIXI_ENVIRONMENT: pylatest-conda-nonumpy-gcc-clang
             os: ubuntu-24.04
-            PACKAGER: "conda"
-            PYTHON_VERSION: "*"
             NO_NUMPY: "true"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "clang-18"
 
           # Linux environments with numpy linked to BLIS
           - name: pylatest_blis_gcc_clang_openmp
+            PIXI_ENVIRONMENT: pylatest-blis-gcc-clang-openmp
             os: ubuntu-24.04
-            PYTHON_VERSION: "*"
             INSTALL_BLAS: "blis"
             BLIS_NUM_THREAEDS: "4"
             CC_OUTER_LOOP: "gcc"
@@ -225,8 +172,8 @@ jobs:
             BLIS_CC: "clang-18"
             BLIS_ENABLE_THREADING: "openmp"
           - name: pylatest_blis_clang_gcc_pthreads
+            PIXI_ENVIRONMENT: pylatest-blis-clang-gcc-pthreads
             os: ubuntu-24.04
-            PYTHON_VERSION: "*"
             INSTALL_BLAS: "blis"
             BLIS_NUM_THREADS: "4"
             CC_OUTER_LOOP: "clang-18"
@@ -234,8 +181,8 @@ jobs:
             BLIS_CC: "gcc-12"
             BLIS_ENABLE_THREADING: "pthreads"
           - name: pylatest_blis_no_threading
+            PIXI_ENVIRONMENT: pylatest-blis-no-threading
             os: ubuntu-24.04
-            PYTHON_VERSION: "*"
             INSTALL_BLAS: "blis"
             BLIS_NUM_THREADS: "1"
             CC_OUTER_LOOP: "gcc"
@@ -245,19 +192,16 @@ jobs:
 
           # Linux env with FlexiBLAS
           - name: pylatest_flexiblas
+            PIXI_ENVIRONMENT: linux-pylatest-flexiblas
             os: ubuntu-24.04
-            PYTHON_VERSION: "*"
             INSTALL_BLAS: "flexiblas"
-            PLATFORM_SPECIFIC_PACKAGES: "mkl"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
 
           # Python 3.14, free-threaded
           - name: py314_freethreaded_pip_openblas
+            PIXI_ENVIRONMENT: py314-freethreaded-pip-openblas
             os: ubuntu-24.04
-            PACKAGER: "conda-forge"
-            BLAS: "openblas"
-            PYTHON_VERSION: "3.14"
             FREETHREADING: "1"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
@@ -265,10 +209,8 @@ jobs:
           # Ubuntu 24.04, which has glibc with different dl_iterate_phdr than
           # latest Ubuntus.
           - name: ubuntu24_04
+            PIXI_ENVIRONMENT: ubuntu24-04
             os: ubuntu-24.04
-            PACKAGER: "conda-forge"
-            BLAS: "openblas"
-            PYTHON_VERSION: "3.14"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
 
@@ -278,9 +220,9 @@ jobs:
 
     defaults:
       run:
-        # Need to use this shell to get conda working properly.
-        # See https://github.com/marketplace/actions/setup-miniconda#important
-        shell: 'bash -el {0}'
+        # Bash, including on Windows, so the CI scripts run unchanged.
+        # Do not use a login shell: nested login shells break PATH on macOS.
+        shell: "bash -e {0}"
 
 
     steps:
@@ -296,20 +238,26 @@ jobs:
           restore-keys: |
             ccache-flexiblas-${{ matrix.os }}-
 
-      - name: Setup conda
-        uses: conda-incubator/setup-miniconda@v4.1.0
+      - name: Set up Pixi
+        if: matrix.PIXI_ENVIRONMENT
+        uses: prefix-dev/setup-pixi@v0.11.2
         with:
-          auto-activate-base: true
-          auto-update-conda: true
-          miniforge-version: latest
+          pixi-version: v0.82.0
+          environments: ${{ matrix.PIXI_ENVIRONMENT }}
 
       - name: Install dependencies
+        if: ${{ !matrix.PIXI_ENVIRONMENT }}
         run: |
           ./continuous_integration/install.sh
 
       - name: Test library
+        if: ${{ !matrix.PIXI_ENVIRONMENT }}
         run: |
           ./continuous_integration/run_tests.sh
+
+      - name: Run tests
+        if: matrix.PIXI_ENVIRONMENT
+        run: pixi run --locked --environment ${{ matrix.PIXI_ENVIRONMENT }} test
 
       - name: Upload test results
         uses: actions/upload-artifact@v7.0.2

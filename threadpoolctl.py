@@ -517,6 +517,7 @@ class OpenBLASController(LibController):
     internal_api = "openblas"
     filename_prefixes = (
         "libopenblas",
+        "librocm-openblas",
         "libblas",  # legacy conda-forge Windows shim, see _make_controller_from_path
         "libscipy_openblas",
         "openblas",  # Windows conda package use openblas.dll

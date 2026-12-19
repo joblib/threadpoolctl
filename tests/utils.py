@@ -1,3 +1,5 @@
+import ctypes
+import importlib.util
 import json
 import os
 import sys
@@ -102,6 +104,21 @@ def select(info, **kwargs):
     ]
 
     return selected_info
+
+
+def load_rocm_openblas():
+    """Load the host OpenBLAS libraries shipped by the ROCm pip packages.
+
+    threadpoolctl only detects libraries already loaded in the process. These
+    libraries do not need a GPU, so they are loaded whenever the
+    ``rocm[libraries]`` extra is installed and are a no-op otherwise.
+    """
+    spec = importlib.util.find_spec("_rocm_sdk_core")
+    if spec is None or spec.origin is None:
+        return
+    host_math_dir = os.path.join(dirname(spec.origin), "lib", "host-math", "lib")
+    for path in sorted(glob(os.path.join(host_math_dir, "librocm-openblas*.so*"))):
+        ctypes.CDLL(path)
 
 
 def get_openblas_dll_path():

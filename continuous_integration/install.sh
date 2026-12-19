@@ -101,6 +101,10 @@ elif [[ "$PACKAGER" == "pip" ]]; then
     if [[ "$INSTALL_OPENCV" == "true" ]]; then
         pip install opencv-python
     fi
+    if [[ "$INSTALL_ROCM" == "true" ]]; then
+        # Host-side ROCm OpenBLAS (librocm-openblas*.so.0), no GPU required
+        pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "rocm[libraries]==10.2.0"
+    fi
 
 elif [[ "$PACKAGER" == "pip-dev" ]]; then
     # Use conda to build an empty python env and then use pip to install

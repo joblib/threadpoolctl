@@ -1889,8 +1889,17 @@ def test_restore_only_restores_modified_limits(api1, api2, request):
     assert lib2.get_num_threads() == orig_limit2
 
 
-@pytest.mark.parametrize("runtime", ["pyodide_029", "pyodide_old", "pyjs", "other"])
-def test_find_libraries_emscripten(monkeypatch, tmp_path, runtime):
+@pytest.mark.parametrize(
+    "platform, runtime",
+    [
+        ("emscripten", "pyodide_029"),
+        ("emscripten", "pyodide_old"),
+        ("emscripten", "pyjs"),
+        ("emscripten", "other"),
+        ("other_platform", "pyodide_029"),
+    ],
+)
+def test_find_libraries_emscripten(monkeypatch, tmp_path, platform, runtime):
     import types
     import warnings
     import threadpoolctl
@@ -1903,7 +1912,7 @@ def test_find_libraries_emscripten(monkeypatch, tmp_path, runtime):
 
     monkeypatch.setattr(threadpoolctl, "_HAS_PROCFS", False)
     monkeypatch.setattr(threadpoolctl, "dllist", None)
-    monkeypatch.setattr(sys, "platform", "emscripten")
+    monkeypatch.setattr(sys, "platform", platform)
 
     # Ensure clean module state for pyodide / pyodide_js / pyjs
     for mod in ("pyodide", "pyodide_js", "pyodide_js._module", "pyjs"):
@@ -1914,6 +1923,7 @@ def test_find_libraries_emscripten(monkeypatch, tmp_path, runtime):
             loaded = types.SimpleNamespace(as_py_json=lambda: list(fake_libs))
         else:
             loaded = types.SimpleNamespace(as_object_map=lambda: list(fake_libs))
+        monkeypatch.setitem(sys.modules, "pyodide", types.ModuleType("pyodide"))
         pyodide_js = types.ModuleType("pyodide_js")
         pyodide_js_module = types.ModuleType("pyodide_js._module")
         pyodide_js_module.LDSO = types.SimpleNamespace(loadedLibsByName=loaded)

@@ -1691,7 +1691,7 @@ class ThreadpoolController:
             self._find_libraries_with_dyld()
         elif sys.platform == "win32":
             self._find_libraries_on_windows()
-        elif sys.platform == "emscripten":
+        elif sys.platform == "emscripten" or "pyodide" in sys.modules:
             self._find_libraries_emscripten()
         else:
             # Non-Linux Unix platforms.

@@ -1887,3 +1887,66 @@ def test_restore_only_restores_modified_limits(api1, api2, request):
     limiter_all.restore_original_limits()
     assert lib1.get_num_threads() == orig_limit1
     assert lib2.get_num_threads() == orig_limit2
+
+
+@pytest.mark.parametrize("runtime", ["pyodide_029", "pyodide_old", "pyjs", "other"])
+def test_find_libraries_emscripten(monkeypatch, tmp_path, runtime):
+    import types
+    import warnings
+    import threadpoolctl
+
+    existing_lib = str(tmp_path / "libopenblas.so")
+    with open(existing_lib, "wb"):
+        pass
+    missing_lib = "libopenblas.so"
+    fake_libs = [missing_lib, existing_lib]
+
+    monkeypatch.setattr(threadpoolctl, "_HAS_PROCFS", False)
+    monkeypatch.setattr(threadpoolctl, "dllist", None)
+    monkeypatch.setattr(sys, "platform", "emscripten")
+
+    # Ensure clean module state for pyodide / pyodide_js / pyjs
+    for mod in ("pyodide", "pyodide_js", "pyodide_js._module", "pyjs"):
+        monkeypatch.delitem(sys.modules, mod, raising=False)
+
+    if runtime in ("pyodide_029", "pyodide_old"):
+        if runtime == "pyodide_029":
+            loaded = types.SimpleNamespace(as_py_json=lambda: list(fake_libs))
+        else:
+            loaded = types.SimpleNamespace(as_object_map=lambda: list(fake_libs))
+        pyodide_js = types.ModuleType("pyodide_js")
+        pyodide_js_module = types.ModuleType("pyodide_js._module")
+        pyodide_js_module.LDSO = types.SimpleNamespace(loadedLibsByName=loaded)
+        pyodide_js._module = pyodide_js_module
+        monkeypatch.setitem(sys.modules, "pyodide_js", pyodide_js)
+        monkeypatch.setitem(sys.modules, "pyodide_js._module", pyodide_js_module)
+    elif runtime == "pyjs":
+        # pyjs also installs a pyodide polyfill without pyodide_js
+        monkeypatch.setitem(sys.modules, "pyodide", types.ModuleType("pyodide"))
+        pyjs = types.ModuleType("pyjs")
+        pyjs._module = types.SimpleNamespace(
+            LDSO=types.SimpleNamespace(loadedLibsByName=fake_libs)
+        )
+        pyjs.js = types.SimpleNamespace(
+            Object=types.SimpleNamespace(keys=lambda obj: list(obj))
+        )
+        pyjs.to_py = lambda obj: list(obj)
+        monkeypatch.setitem(sys.modules, "pyjs", pyjs)
+
+    seen_paths = []
+    monkeypatch.setattr(
+        ThreadpoolController,
+        "_make_controller_from_path",
+        lambda self, filepath: seen_paths.append(filepath),
+    )
+
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        ThreadpoolController()
+
+    assert record == []
+    if runtime == "other":
+        assert seen_paths == []
+    else:
+        assert seen_paths == [existing_lib]
+

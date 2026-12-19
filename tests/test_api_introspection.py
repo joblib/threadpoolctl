@@ -41,6 +41,13 @@ class FakeProcesswideAPI:
         self.num_threads = n
 
 
+def test_determine_thread_limit_scope_missing_getter() -> None:
+    """A controller without a getter cannot restore a changed thread limit."""
+    calls: list[int] = []
+    assert _determine_thread_limit_scope(lambda: None, calls.append) == "unknown"
+    assert calls == []
+
+
 def test_determine_thread_limit_scope_thread_local() -> None:
     """
     Check ``_determine_thread_limit_scope()`` can correctly diagnose a trivial

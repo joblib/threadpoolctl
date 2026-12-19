@@ -1902,6 +1902,7 @@ def test_restore_only_restores_modified_limits(api1, api2, request):
 def test_find_libraries_emscripten(monkeypatch, tmp_path, platform, runtime):
     import types
     import warnings
+
     import threadpoolctl
 
     existing_lib = str(tmp_path / "libopenblas.so")
@@ -1959,4 +1960,3 @@ def test_find_libraries_emscripten(monkeypatch, tmp_path, platform, runtime):
         assert seen_paths == []
     else:
         assert seen_paths == [existing_lib]
-

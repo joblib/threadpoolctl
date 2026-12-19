@@ -687,6 +687,7 @@ def test_architecture():
         "haswell",
         "zen3",
         "generic",
+        "zen4",
     )
     for lib_info in threadpool_info():
         if lib_info["internal_api"] == "openblas":

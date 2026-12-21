@@ -73,6 +73,9 @@ python = "3.10.*"
 [feature.py311.dependencies]
 python = "3.11.*"
 
+[feature.py312.dependencies]
+python = "3.12.*"
+
 [feature.py314.dependencies]
 python = "3.14.*"
 
@@ -134,6 +137,10 @@ scipy = "*"
 [feature.pip-opencv.pypi-dependencies]
 opencv-python = "*"
 
+# Host-side ROCm OpenBLAS (librocm-openblas*.so.0), no GPU required
+[feature.rocm.pypi-dependencies]
+rocm-sdk-core = { version = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" }
+
 [feature.lint]
 platforms = ["linux-64"]
 channels = ["conda-forge"]
@@ -164,6 +171,7 @@ py310-conda-openblas-clang-clang = { features = ["ci", "linux", "defaults", "py3
 pylatest-conda-mkl-clang-gcc = { features = ["ci", "linux", "defaults", "pylatest", "numpy-scipy", "blas-mkl"], no-default-feature = true }
 pylatest-conda-mkl-gcc-gcc = { features = ["ci", "linux", "defaults", "pylatest", "numpy-scipy", "opencv", "blas-mkl"], no-default-feature = true }
 py311-pip-openblas-gcc-clang = { features = ["ci", "linux", "conda-forge", "py311", "pip-numpy-scipy"], no-default-feature = true }
+py312-pip-rocm-openblas = { features = ["ci", "linux", "conda-forge", "py312", "pip-numpy-scipy", "rocm"], no-default-feature = true }
 # Using "*" does not select the latest RC from the python_rc label, hence
 # the need to pin a specific Python version when testing against an RC.
 pyrc-pip = { features = ["ci", "linux", "python-rc", "py315", "pip-numpy-scipy"], no-default-feature = true }

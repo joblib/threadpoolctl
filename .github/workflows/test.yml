@@ -134,10 +134,8 @@ jobs:
           # Linux + Python 3.12 with numpy / scipy from PyPI and the host
           # OpenBLAS shipped with ROCm, to exercise the librocm-openblas prefix.
           - name: py312_pip_rocm_openblas
+            PIXI_ENVIRONMENT: py312-pip-rocm-openblas
             os: ubuntu-24.04
-            PACKAGER: "pip"
-            PYTHON_VERSION: "3.12"
-            INSTALL_ROCM: "true"
             CC_OUTER_LOOP: "gcc"
             CC_INNER_LOOP: "gcc"
           # Linux + conda-forge Python RC, extra deps from PyPI.

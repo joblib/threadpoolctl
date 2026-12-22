@@ -2163,8 +2163,9 @@ def _main():
         "-i",
         "--import",
         dest="modules",
+        action="extend",
         nargs="*",
-        default=(),
+        default=[],
         help="Python modules to import before introspecting thread-pools.",
     )
     parser.add_argument(

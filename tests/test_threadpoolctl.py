@@ -667,6 +667,41 @@ def test_command_line_import_flag():
         assert "WARNING: could not import scipy.linalg" not in warnings
 
 
+def test_command_line_repeated_import_flag():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "threadpoolctl",
+            "-i",
+            "numpy",
+            "invalid_package_1",
+            "-i",
+            "invalid_package_2",
+            "--import",
+            "scipy.linalg",
+            "invalid_package_3",
+            "-i",
+        ],
+        capture_output=True,
+        check=True,
+        encoding="utf-8",
+    )
+    cli_info = json.loads(result.stdout)
+
+    this_process_info = threadpool_info(debugging_info=True)
+    for lib_info in cli_info:
+        assert lib_info in this_process_info
+
+    if select(this_process_info, user_api="blas"):
+        assert select(cli_info, user_api="blas")
+
+    warnings = [w.strip() for w in result.stderr.splitlines()]
+    assert "WARNING: could not import invalid_package_1" in warnings
+    assert "WARNING: could not import invalid_package_2" in warnings
+    assert "WARNING: could not import invalid_package_3" in warnings
+
+
 def test_architecture():
     expected_openblas_architectures = (
         # XXX: add more as needed by CI or developer laptops

@@ -1,6 +1,11 @@
 3.9.0 (under development)
 =========================
 
+- Add explicit support for Emscripten-based runtimes in addition to Pyodide.
+  Loaded libraries are now discovered through `pyjs._module.LDSO` when
+  `pyodide_js` is not available, which covers xeus-python (JupyterLite).
+  https://github.com/joblib/threadpoolctl/pull/323
+
 - Fix a bug in `limiter.restore_original_limits()` where all limits
   were always restored, even if `limiter` is scoped to a strict subset
   of the controllable libraries. Similarly,

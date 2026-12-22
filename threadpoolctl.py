@@ -1692,8 +1692,8 @@ class ThreadpoolController:
             self._find_libraries_with_dyld()
         elif sys.platform == "win32":
             self._find_libraries_on_windows()
-        elif "pyodide" in sys.modules:
-            self._find_libraries_pyodide()
+        elif sys.platform == "emscripten" or "pyodide" in sys.modules:
+            self._find_libraries_emscripten()
         else:
             # Non-Linux Unix platforms.
             self._find_libraries_with_dl_iterate_phdr()
@@ -2066,34 +2066,39 @@ class ThreadpoolController:
             if filepath is not None:
                 self._make_controller_from_path(filepath)
 
-    def _find_libraries_pyodide(self):
-        """Pyodide specific implementation for finding loaded libraries.
+    def _find_libraries_emscripten(self):
+        """Emscripten specific implementation for finding loaded libraries.
+
+        Supports both Pyodide (`pyodide_js._module.LDSO`) and pyjs /
+        xeus-python (`pyjs._module.LDSO`).
 
         Adapted from suggestion in https://github.com/joblib/threadpoolctl/pull/169#issuecomment-1946696449.
 
         One day, we may have a simpler solution. libc dl_iterate_phdr needs to
-        be implemented in Emscripten and exposed in Pyodide, see
+        be implemented in Emscripten, see
         https://github.com/emscripten-core/emscripten/issues/21354 for more
         details.
         """
         try:
             from pyodide_js._module import LDSO
         except ImportError:
-            warnings.warn(
-                "Unable to import LDSO from pyodide_js._module. This should never "
-                "happen."
-            )
-            return
+            try:
+                import pyjs
 
-        if hasattr(LDSO.loadedLibsByName, "as_py_json"):  # Pyodide >= 0.29
-            libs_iter = LDSO.loadedLibsByName.as_py_json()
+                LDSO = pyjs._module.LDSO
+            except (ImportError, AttributeError):
+                return
+            libs_iter = pyjs.to_py(pyjs.js.Object.keys(LDSO.loadedLibsByName))
         else:
-            libs_iter = LDSO.loadedLibsByName.as_object_map()  # Pyodide < 0.29
+            if hasattr(LDSO.loadedLibsByName, "as_py_json"):  # Pyodide >= 0.29
+                libs_iter = LDSO.loadedLibsByName.as_py_json()
+            else:
+                libs_iter = LDSO.loadedLibsByName.as_object_map()  # Pyodide < 0.29
 
         for filepath in libs_iter:
-            # Some libraries are duplicated by Pyodide and do not exist in the
-            # filesystem, so we first check for the existence of the file. For
-            # more details, see
+            # Some libraries are duplicated by Emscripten's LDSO (e.g. both
+            # basename and full path) and do not exist in the filesystem, so we
+            # first check for the existence of the file. For more details, see
             # https://github.com/joblib/threadpoolctl/pull/169#issuecomment-1947946728
             if os.path.exists(filepath):
                 self._make_controller_from_path(filepath)

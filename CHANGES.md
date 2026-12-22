@@ -14,6 +14,19 @@
   result in unexpected number of threads being set.
   https://github.com/joblib/threadpoolctl/pull/300
 
+- Individual `LibController` instances can be checked to see whether they should
+  be set in worker threads or not, using `should_be_set_in_worker_threads()`
+  method.
+  https://github.com/joblib/threadpoolctl/pull/316
+
+- Restoration of thread limits now works correctly in cases where only a
+  specific API was requested to be modified.
+  https://github.com/joblib/threadpoolctl/pull/316
+
+- Certain cases where one shared library is a wrapper for another (notably mROC
+  BLAS wrapping OpenBLAS) now restore the number of threads correctly.
+  https://github.com/joblib/threadpoolctl/pull/316
+
 3.8.0 (2026-11-05)
 ==================
 

@@ -309,7 +309,11 @@ class LibController(ABC):
 
     @abstractmethod
     def get_num_threads(self):
-        """Return the maximum number of threads available to use"""
+        """Return the current limit controlled by set_num_threads.
+
+        The context manager passes this value back to the setter to restore
+        the limit, so both methods must operate on the same scope.
+        """
 
     @abstractmethod
     def set_num_threads(self, num_threads):

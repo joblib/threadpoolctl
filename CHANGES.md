@@ -1,6 +1,10 @@
 3.9.0 (under development)
 =========================
 
+- Report an unknown thread limit scope instead of raising a `TypeError`
+  during CLI and debugging introspection when a library cannot report
+  its current number of threads.
+
 - Fix a bug in `limiter.restore_original_limits()` where all limits
   were always restored, even if `limiter` is scoped to a strict subset
   of the controllable libraries. Similarly,

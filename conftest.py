@@ -25,7 +25,11 @@ def ensure_threadpoolctl_limits_do_not_leak(request):
         request.function is not None
         and getattr(request.function, "__name__", None) == "test_libomp_libiomp_warning"
     ):
-        # Don't check in this case:
+        # This test is checking that the broken combination of libomp and
+        # libiomp imported together results in a warning. Since the combination
+        # is in fact broken, we specifically don't want to run threadpoolctl
+        # logic in that environment; it might break, and at best it will
+        # trigger a warning we'd have to handle.
         yield
         return
 

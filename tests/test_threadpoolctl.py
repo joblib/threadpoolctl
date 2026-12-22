@@ -1138,8 +1138,8 @@ def _race_condition_skip_problem_platforms():
 def test_overlapping_context_manager_restores_correctly(request):
     _race_condition_skip_problem_platforms()
 
-    libs, orig_limits = _require_resizable_non_openmp_openblas()
-    request.addfinalizer(_restore_openblas_thread_counts(libs))
+    openblas_libs, orig_openblas_limits = _require_resizable_non_openmp_openblas()
+    request.addfinalizer(_restore_openblas_thread_counts(openblas_libs))
     openmp = ThreadpoolController().select(user_api="openmp")
     original_openmp_info = openmp.info()
 
@@ -1171,15 +1171,15 @@ def test_overlapping_context_manager_restores_correctly(request):
     assert a_limits == [original_openmp_info]
     assert b_limits == [original_openmp_info]
     # The key part, OpenBLAS should be restored:
-    assert [lib.get_num_threads() for lib in libs] == orig_limits
+    assert [lib.get_num_threads() for lib in openblas_libs] == orig_openblas_limits
     assert openmp.info() == original_openmp_info
 
 
 def test_overlapping_set_and_restore(request):
     _race_condition_skip_problem_platforms()
 
-    libs, orig_limits = _require_resizable_non_openmp_openblas()
-    request.addfinalizer(_restore_openblas_thread_counts(libs))
+    openblas_libs, orig_openblas_limits = _require_resizable_non_openmp_openblas()
+    request.addfinalizer(_restore_openblas_thread_counts(openblas_libs))
     openmp = ThreadpoolController().select(user_api="openmp")
     original_openmp_info = openmp.info()
 
@@ -1213,7 +1213,7 @@ def test_overlapping_set_and_restore(request):
     assert a_limits == [original_openmp_info]
     assert b_limits == [original_openmp_info]
     # The key part, OpenBLAS should be restored:
-    assert [lib.get_num_threads() for lib in libs] == orig_limits
+    assert [lib.get_num_threads() for lib in openblas_libs] == orig_openblas_limits
     assert openmp.info() == original_openmp_info
 
 

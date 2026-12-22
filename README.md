@@ -523,7 +523,16 @@ For that, one must implement a controller for this library and register it to
 A custom controller must be a subclass of the `LibController` class and implement
 the attributes and methods described in the docstring of `LibController`. Then this
 new controller class must be registered using the `threadpoolctl.register` function.
-An complete example can be found [here](
+Choose a getter and setter for the **same limit**: the context manager reads
+the original value on entry and restores it through the setter on exit. If the
+native library offers a choice, prefer an API that affects only the calling
+thread. A process-wide API is also supported; documenting it as thread-local
+would be misleading. In particular, two Python threads cannot independently
+set different sizes for one shared process-wide pool. Document both who shares
+the pool and which callers a change affects: these are separate properties
+(see [Semantics](#semantics)).
+
+A complete example can be found [here](
   https://github.com/joblib/threadpoolctl/blob/master/tests/_pyMylib/__init__.py).
 
 ### Sequential BLAS within OpenMP parallel region

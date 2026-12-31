@@ -520,6 +520,7 @@ class OpenBLASController(LibController):
         "librocm-openblas",
         "libblas",  # legacy conda-forge Windows shim, see _make_controller_from_path
         "libscipy_openblas",
+        "scipy_openblas",  # Windows wheels, e.g. numpy 2.6
         "openblas",  # Windows conda package use openblas.dll
     )
 

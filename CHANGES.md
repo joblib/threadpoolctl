@@ -14,6 +14,10 @@
   result in unexpected number of threads being set.
   https://github.com/joblib/threadpoolctl/pull/300
 
+- Detect the OpenBLAS library shipped in recent NumPy and SciPy wheels for
+  Windows, whose filename no longer starts with `lib`.
+  https://github.com/joblib/threadpoolctl/issues/327
+
 3.8.0 (2026-11-05)
 ==================
 

@@ -323,7 +323,7 @@ jobs:
           retention-days: 1
 
       - name: Upload to Codecov
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           files: coverage.xml
 
